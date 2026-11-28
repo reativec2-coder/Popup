@@ -70,7 +70,7 @@ select{font:inherit;padding:8px;border-radius:10px;background:var(--card);color:
 html{min-height:100%;background:linear-gradient(160deg,#fff8ec,#ffe3f1 55%,#e1f0ff)}body{background:transparent!important}@media(prefers-color-scheme:dark){html{background:linear-gradient(160deg,#17152e,#2a1740 55%,#14284a)}}h1{font-size:1.9rem;background:linear-gradient(90deg,#ff5a4f,#ff6fae,#9b6bff,#4aa3ff);-webkit-background-clip:text;background-clip:text;color:transparent}.wallet{box-shadow:0 4px 14px rgba(255,170,0,.4);border:3px solid #fff}nav button{border-width:3px;box-shadow:0 4px 10px rgba(0,0,0,.12)}#cv{box-shadow:0 0 0 5px var(--sun),0 0 0 8px #fff,0 14px 30px rgba(0,0,0,.3);margin-top:8px;margin-bottom:14px}.composer{border:4px solid transparent;border-radius:22px;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#ff5a4f,#ffcf4a,#2fc58a,#4aa3ff,#9b6bff) border-box;box-shadow:0 10px 26px rgba(120,80,200,.22)}.rk{border-width:2px;border-radius:16px;box-shadow:0 5px 14px rgba(0,0,0,.12)}.styles button{border-width:3px;border-radius:14px}.demo{border-width:3px;border-radius:16px}#list{gap:22px}.msg{border-radius:24px;padding:16px;font-size:1.05rem}
 .newb{text-align:center;cursor:pointer;background:linear-gradient(135deg,#fff,#ffe9a8);color:#000;border:4px solid #ff6fae;border-radius:24px;padding:16px;box-shadow:0 0 0 4px #fff,0 0 24px #ff6fae;animation:np 1.2s ease-in-out infinite}@keyframes np{50%{transform:scale(1.04)}}
 .scr{background:repeating-linear-gradient(45deg,#9aa0b8,#9aa0b8 8px,#868ca6 8px,#868ca6 16px);border-radius:12px;padding:16px;text-align:center;color:#fff;font-weight:700;cursor:pointer;touch-action:none}
-#nm{font:inherit;padding:10px;border-radius:12px;border:3px solid var(--mute);background:var(--card);color:var(--ink);flex:1;min-width:0}#stage{position:relative;max-width:360px;margin:0 auto}.hu{position:absolute;top:18px;color:#fff;font-weight:700;text-shadow:0 2px 8px #000b;pointer-events:none}.hu.l{left:14px}.hu.r{right:14px}#panel{position:absolute;left:8%;right:8%;top:18%;background:rgba(18,15,51,.62);border:2px solid #ffffff66;border-radius:20px;color:#fff;text-align:center;padding:14px;pointer-events:none}#panel b{display:block;font-size:1.5rem}#game{display:block;width:100%;height:min(68vh,580px);min-height:400px;border:3px solid var(--ink);border-radius:22px;background:#bee88e;box-shadow:0 0 0 5px var(--sun),0 0 0 8px #fff,0 14px 30px rgba(0,0,0,.3);margin:8px 0 14px}
+#nm{font:inherit;padding:10px;border-radius:12px;border:3px solid var(--mute);background:var(--card);color:var(--ink);flex:1;min-width:0}#stage{position:relative;max-width:360px;margin:0 auto}.hu{position:absolute;top:18px;color:#fff;font-weight:700;text-shadow:0 2px 8px #000b;pointer-events:none}.hu.l{left:14px}.hu.r{right:14px}#panel{position:absolute;left:8%;right:8%;top:18%;background:rgba(18,15,51,.62);border:2px solid #ffffff66;border-radius:20px;color:#fff;text-align:center;padding:14px;pointer-events:none}#panel b{display:block;font-size:1.5rem}#game{display:block;width:100%;height:min(84vh,700px);min-height:500px;border:3px solid var(--ink);border-radius:22px;background:#bee88e;box-shadow:0 0 0 5px var(--sun),0 0 0 8px #fff,0 14px 30px rgba(0,0,0,.3);margin:8px 0 14px}
 :root[data-theme="nature"]{--p-bg:#8996b0;--p-bg2:#bcc2cf;--p-panel:#2a231d;--p-card:#3a3129;--p-text:#f6f0e5;--p-muted:#cfc3b1;--p-accent:#d99fb0;--p-accent2:#94ae62;--p-ink:#231c17;--p-page:#231c17;--p-glow:#231c1740;--isdark:0;--fd:'Righteous',Impact,sans-serif;--fb:'Nunito',system-ui,sans-serif;--tt:none}
 :root{--bg:var(--p-bg);--ink:var(--p-text);--card:var(--p-card);--mute:var(--p-muted);--sun:var(--p-accent);--red:var(--p-accent);color-scheme:light}
 html,html:not([data-x]){background:radial-gradient(circle at 50% -10%,var(--p-bg2),var(--p-bg) 60%)!important;min-height:100%}
@@ -215,11 +215,11 @@ h3{font-family:var(--fd);font-weight:800;text-transform:var(--tt);letter-spacing
     overflow: hidden;
     overscroll-behavior: none;
   }
-  main { height: 100%; }
+  main { height: 100%; display: flex; flex-direction: column; }
 
   .stage {
     position: relative;
-    height: 100%;
+    flex: 1 1 auto; min-height: 0;
     background: var(--stage);
     overflow: hidden;
     touch-action: none;
@@ -237,10 +237,10 @@ h3{font-family:var(--fd);font-weight:800;text-transform:var(--tt);letter-spacing
     border-radius: 12px;
   }
   .overlay {
-    position: absolute; top: 0; left: 0; right: 0;
+    flex: 0 0 auto;
     display: flex; flex-direction: column; gap: 8px;
-    padding: 12px 14px 0;
-    pointer-events: none;
+    padding: 10px 12px 8px;
+    background: var(--bg);
   }
   .hud { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 18px; padding: 8px 14px; align-self: flex-start; max-width: 100%; }
   .stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -262,7 +262,8 @@ h3{font-family:var(--fd);font-weight:800;text-transform:var(--tt);letter-spacing
   .msg strong { font-family: var(--font-display); font-size: 1.7rem; letter-spacing: -0.01em; text-shadow: 0 0 10px var(--stage), 0 0 3px var(--stage); }
   .msg span { color: var(--fg); font-size: 0.98rem; max-width: 32ch; text-shadow: 0 0 8px var(--stage), 0 0 3px var(--stage); }
 
-  .btns { position: absolute; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .btns button { flex: 1 1 auto; min-width: 0; min-height: 38px; padding: 0 6px; font-size: 0.74rem; white-space: nowrap; }
+  .btns { flex: 0 0 auto; display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom,0px)); background: var(--bg); }
   button {
     font: 600 0.85rem var(--font-body);
     min-height: 40px; padding: 0 14px;
@@ -324,9 +325,6 @@ h3{font-family:var(--fd);font-weight:800;text-transform:var(--tt);letter-spacing
 </style>
 
 <main>
-  <div class="stage" id="stage">
-    <canvas id="cv" aria-label="2D endless runner. Tap or swipe up to jump, swipe down to drop fast."></canvas>
-
     <div class="overlay">
       <section class="hud chip" aria-live="off">
         <div class="stat"><span>Distance</span><b id="dist">0 <small>m</small></b></div>
@@ -339,17 +337,12 @@ h3{font-family:var(--fd);font-weight:800;text-transform:var(--tt);letter-spacing
         <div class="goal-label" id="goalLabel">Next milestone: 100 m</div>
       </div>
     </div>
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="2D endless runner. Tap or swipe up to jump, swipe down to drop fast."></canvas>
 
     <div class="msg" id="msg">
       <strong>Tap to start</strong>
       <span>Tap or press space to jump, tap again in the air to double jump. Swipe down to drop fast.</span>
-    </div>
-
-    <div class="btns">
-      <button class="primary" id="pause" type="button">Pause</button>
-      <button id="sound" type="button">Sound: on</button>
-      <button id="shopBtn" type="button">Shop</button>
-      <button id="full" type="button">Full screen</button>
     </div>
 
     <div class="shop" id="shop" hidden role="dialog" aria-label="Jungle shop">
@@ -361,6 +354,12 @@ h3{font-family:var(--fd);font-weight:800;text-transform:var(--tt);letter-spacing
       <div class="shop-list" id="shopList"></div>
     </div>
   </div>
+    <div class="btns">
+      <button class="primary" id="pause" type="button">Pause</button>
+      <button id="sound" type="button">Sound: on</button>
+      <button id="shopBtn" type="button">Shop</button>
+      <button id="full" type="button">Full screen</button>
+    </div>
 </main>
 
 <script>
@@ -1857,6 +1856,30 @@ styleBtns();wal(false);
       bar('\uD83D\uDCF2 To install: tap Share, then \u201CAdd to Home Screen\u201D',null);
     },2500)});
   }
+})();
+</script>
+<script>
+// Auto-detect a newly uploaded index.html (no version number to bump)
+(function(){
+  if(location.protocol.indexOf('http')!==0)return;
+  var base=null;
+  function hash(t){var h=0;for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0}return h+':'+t.length}
+  function check(){
+    fetch('index.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+      var h=hash(t);
+      if(base===null){base=h;return}
+      if(h!==base&&!document.getElementById('updBar')){
+        var b=document.createElement('div');b.id='updBar';
+        b.setAttribute('style','position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#ff7a00;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)');
+        b.innerHTML='<span style="flex:1">\uD83C\uDF89 New version available</span><button style="border:0;border-radius:10px;padding:8px 14px;font:700 14px inherit;background:#fff;color:#ff7a00">Update</button>';
+        b.querySelector('button').onclick=function(){location.reload()};
+        document.body.appendChild(b);
+      }
+    }).catch(function(){});
+  }
+  window.addEventListener('load',function(){setTimeout(check,1500)});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+  setInterval(check,10*60*1000);
 })();
 </script>
 </body></html>
