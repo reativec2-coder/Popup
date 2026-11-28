@@ -1787,5 +1787,42 @@ if(!RM)for(var i=0;i<16;i++){var bb=document.createElement('span'),z=20+Math.ran
 $('snd').onclick=function(){MUTE=!MUTE;this.textContent=MUTE?'🔇':'🔊'};
 styleBtns();wal(false);
 })();
-</script><script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</script><script>
+(function(){
+  if(!('serviceWorker' in navigator)||location.protocol.indexOf('http')!==0)return;
+  var reloading=false;
+  // When the new worker takes over, load the new version of the app.
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(reloading)return;reloading=true;location.reload();
+  });
+  function banner(worker){
+    if(document.getElementById('updBar'))return;
+    var b=document.createElement('div');b.id='updBar';
+    b.setAttribute('style','position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#ff7a00;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)');
+    b.innerHTML='<span style="flex:1">\uD83C\uDF89 New version available</span><button style="border:0;border-radius:10px;padding:8px 14px;font:700 14px inherit;background:#fff;color:#ff7a00">Update</button>';
+    b.querySelector('button').onclick=function(){b.querySelector('span').textContent='Updating\u2026';worker.postMessage('SKIP_WAITING')};
+    document.body.appendChild(b);
+  }
+  function offer(worker){
+    // If the app is in the background, update quietly; otherwise ask, so a run in progress isn't interrupted.
+    if(document.hidden){worker.postMessage('SKIP_WAITING')}else{banner(worker)}
+  }
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+      if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
+      reg.addEventListener('updatefound',function(){
+        var nw=reg.installing;if(!nw)return;
+        nw.addEventListener('statechange',function(){
+          if(nw.state==='installed'&&navigator.serviceWorker.controller)offer(nw);
+        });
+      });
+      function check(){try{reg.update()}catch(e){}}
+      document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+      window.addEventListener('online',check);
+      setInterval(check,30*60*1000);
+      check();
+    }).catch(function(){});
+  });
+})();
+</script>
 </body></html>
