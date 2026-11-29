@@ -171,6 +171,7 @@ canvas.dr{display:block;width:100%;max-width:300px;border-radius:10px;margin:2px
   <button data-p="alerts">🔔 Alerts<i id="abadge" hidden>0</i></button>
  </div>
  <div class="panel on" id="p-write">
+  <div id="gbox" style="margin-bottom:10px"></div>
   <div class="row" style="margin-bottom:10px"><input type="text" id="nm" maxlength="8" placeholder="Pick a unique name" autocomplete="off"></div>
   <p class="hint" id="nmst" style="margin:-4px 2px 10px;font-weight:800"></p>
   <div id="stkbar" class="stkbar"></div><button class="drawbtn" id="ntf" type="button" style="width:100%;margin:0 0 10px"></button><div class="symrow"><span>Streak symbol</span><span id="symrow" style="display:flex;gap:6px"></span></div><div class="composer"><div class="rbar" id="rbar" hidden><span id="rtxt"></span><button id="rx" type="button" aria-label="Cancel reply">✕</button></div>
@@ -1728,7 +1729,14 @@ var uname='';try{uname=localStorage.getItem('pn_name')||''}catch(e){}
 var DEV='';try{DEV=localStorage.getItem('pn_dev')||''}catch(e){}if(!DEV){DEV='d'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('pn_dev',DEV)}catch(e){}}
 var RES={mia:1,dev:1,sam:1,everyone:1,you:1};
 var SB='https://sefrklybvzeubcojnbec.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZnJrbHlidnpldWJjb2puYmVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NzQyNDMsImV4cCI6MjExMTQ1MDI0M30.xmHJfTRc8YtKAfoGnQWVeMYwgxJ3FV9cM4yVzVzgTWs';
-function sb(path,body){return fetch(SB+'/rest/v1/'+path,{method:body?'POST':'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||('http '+r.status))});return r.json()})}
+var AUTH=null,APP=location.origin+location.pathname.replace(/index\.html$/,'');try{AUTH=JSON.parse(localStorage.getItem('pn_auth')||'null')}catch(e){}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return {}}}
+function setAuth(at,rt,ex){var p=jwt(at);AUTH={at:at,rt:rt,exp:Date.now()+(+ex||3600)*1000,email:p.email||''};try{localStorage.setItem('pn_auth',JSON.stringify(AUTH))}catch(e){}}
+function clearAuth(){AUTH=null;try{localStorage.removeItem('pn_auth')}catch(e){}}
+(function(){var h=location.hash;if(h.indexOf('access_token=')>=0){var q={};h.slice(1).split('&').forEach(function(x){var i=x.indexOf('=');q[x.slice(0,i)]=decodeURIComponent(x.slice(i+1))});if(q.access_token)setAuth(q.access_token,q.refresh_token,q.expires_in);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
+function tok(){if(!AUTH)return Promise.resolve(KEY);if(AUTH.exp>Date.now()+60000)return Promise.resolve(AUTH.at);
+ return fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:AUTH.rt})}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(j){setAuth(j.access_token,j.refresh_token,j.expires_in);return AUTH.at}).catch(function(e){if(e===400||e===401){clearAuth();gUi()}return KEY})}
+function sb(path,body){return tok().then(function(t){return fetch(SB+'/rest/v1/'+path,{method:body?'POST':'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||('http '+r.status))});return r.json()})}
 function nmStatus(t,ok){var e=$('nmst');e.textContent=t;e.style.color=ok?'#14532d':'#7f1d1d'}
 function noName(){uname='';try{localStorage.removeItem('pn_name')}catch(e){}}
 var nmTok=0,nmTimer=0;
@@ -1772,7 +1780,12 @@ function pull(){if((document.hidden&&!notifOn())||!uname)return Promise.resolve(
 function loop(){clearTimeout(loopT);loopT=setTimeout(function(){pull().then(function(n){gap=n>0?3000:Math.min(gap*1.5,20000);loop()})},gap+Math.random()*800)}
 function bump(){gap=3000;loop()}
 function startSync(){if(synced)return;synced=true;pull().then(loop);document.addEventListener('visibilitychange',function(){if(!document.hidden)bump()})}
-var saved=uname;$('nm').value=saved;checkName(saved);
+function gUi(){var b=$('gbox');b.innerHTML='';var d=document.createElement('button');d.type='button';d.className='drawbtn';d.style.width='100%';
+ if(AUTH){d.textContent='✔ Signed in'+(AUTH.email?' as '+AUTH.email:'')+' · tap to sign out';d.onclick=function(){if(!confirm('Sign out on this phone?'))return;sb('rpc/pn_signout',{p_dev:DEV}).catch(function(){});try{pushOff()}catch(e){}clearAuth();noName();$('nm').value='';nmStatus('Signed out. Pick a name or sign in again.',false);gUi();toast('Signed out')}}
+ else{d.textContent='G  Sign in with Google · keep your name on any phone';d.onclick=function(){location.href=SB+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(APP)}}
+ b.appendChild(d)}
+function linkAcct(){if(!AUTH)return;sb('rpc/pn_link',{p_dev:DEV}).then(function(n){if(n){$('nm').value=n;checkName(n);toast('Welcome back, '+n)}}).catch(function(){})}
+var saved=uname;$('nm').value=saved;checkName(saved);gUi();linkAcct();
 $('nm').oninput=function(){checkName(this.value)};
 var gf=$('game');
 var THEMES=['nature'],TN={nature:'Nature'},curT='nature';
