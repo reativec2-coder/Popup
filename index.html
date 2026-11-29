@@ -75,7 +75,7 @@ $('t1').onclick=function(){tab(1)};$('t2').onclick=function(){tab(2)};
 
 /* ---- Run (Stride) ---- */
 var uname='';try{uname=localStorage.getItem('pn_name')||''}catch(e){}
-var DEV='';try{DEV=localStorage.getItem('pn_dev')||''}catch(e){}if(!DEV){DEV='d'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('pn_dev',DEV)}catch(e){}}
+var DEV='';try{DEV=localStorage.getItem('pn_dev')||''}catch(e){}if(!DEV){DEV='d'+(window.crypto&&crypto.getRandomValues?Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(b){return ('0'+b.toString(16)).slice(-2)}).join(''):Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10));try{localStorage.setItem('pn_dev',DEV)}catch(e){}}
 var RES={mia:1,dev:1,sam:1,everyone:1,you:1};
 var SB='https://sefrklybvzeubcojnbec.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNlZnJrbHlidnpldWJjb2puYmVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NzQyNDMsImV4cCI6MjExMTQ1MDI0M30.xmHJfTRc8YtKAfoGnQWVeMYwgxJ3FV9cM4yVzVzgTWs';
 var GUEST=false;try{GUEST=localStorage.getItem('pn_guest')==='1'}catch(e){}
@@ -386,6 +386,8 @@ function stkLine(name){if(!name||name==='Everyone')return '';var q=pStreak(name)
  return q.me&&!q.th?'Waiting for '+name+' to reply to start a streak':q.th&&!q.me?name+' sent today · reply to start a streak':'Send each other a note every day to start a streak'}
 
 
+/* Preview button: only shows on devices opened once with ?preview (turn off with ?preview=off) */
+(function(){var on=false;try{var q=new URLSearchParams(location.search).get('preview');if(q==='off')localStorage.removeItem('pn_preview');else if(q!==null)localStorage.setItem('pn_preview','1');on=localStorage.getItem('pn_preview')==='1'}catch(e){}$('demo').hidden=!on;if(!on)$('demo').style.display='none'})();
 $('demo').onclick=function(){var DR=0;
  var s=[['Mia','Meet at the park at 5','pop'],['Dev','Poke! New high score?','poke'],['Sam','I got you a gift','secret'],['Mia','Here comes a paper plane','plane'],['Dev','Challenge accepted','plane'],['Mia','Three in a row','poke'],['Sam','Boom, big news','boom'],['Dev','Spinning in to say hi','spin'],['Sam','Rainy day vibes','rain'],['Mia','Sending love','love'],['Dev','You are a legend','nova'],['Dev','[[r:{R}]]I will be there!','poke'],['Mia',heartBody(),'love']];
  s.forEach(function(x,i){setTimeout(function(){var pid=post(x[0],String(x[1]).replace('{R}',DR),x[2]);if(i==0)DR=pid;if(i==3)toast('Senders who use the most coins move to the top')},i*1100)})};
