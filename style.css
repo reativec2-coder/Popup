@@ -403,3 +403,7 @@ details.opt[open]>summary::after{transform:rotate(180deg)}
 #gstart:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
 #gate .gor{display:flex;align-items:center;gap:10px;width:100%;max-width:320px;opacity:.7;font-weight:800;font-size:.8rem}
 #gate .gor::before,#gate .gor::after{content:"";flex:1;height:2px;background:currentColor;opacity:.4;border-radius:2px}
+
+/* ===== total coins spent in each chat, beside the name and streak ===== */
+.thn .cbadge,.trow .cbadge{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.75rem;font-weight:800;vertical-align:1px;white-space:nowrap}
+.ifi .nc{font-size:.66rem;font-weight:800;opacity:.85;margin-top:1px;white-space:nowrap}
