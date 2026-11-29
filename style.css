@@ -352,3 +352,9 @@ details.opt>summary::-webkit-details-marker{display:none}details.opt[open]>summa
 #xrpick .xtones button{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent;font-size:0}
 #xrpick .xtones button.on{border-color:var(--p-accent);box-shadow:0 0 0 2px var(--p-panel) inset}
 #xrpick.big input{margin-top:0;flex:none}
+
+/* ===== tidy note-card header: name + coins on the left, badges on the right, no odd wrapping ===== */
+.msg .meta{flex-wrap:wrap;gap:6px 8px;align-items:center}
+.msg .meta>span:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0;flex:1 1 auto}
+.msg .meta>span:last-child{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+.msg .badge{white-space:nowrap;display:inline-block;line-height:1.5}
