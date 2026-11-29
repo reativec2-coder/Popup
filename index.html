@@ -90,7 +90,7 @@ function clearAuth(){AUTH=null;try{localStorage.removeItem('pn_auth')}catch(e){}
 function tok(){if(!AUTH)return Promise.resolve(KEY);if(AUTH.exp>Date.now()+60000)return Promise.resolve(AUTH.at);
  return fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:AUTH.rt})}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(j){setAuth(j.access_token,j.refresh_token,j.expires_in);return AUTH.at}).catch(function(e){if(e===400||e===401){clearAuth();gUi()}return KEY})}
 function sb(path,body){return tok().then(function(t){return fetch(SB+'/rest/v1/'+path,{method:body?'POST':'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||('http '+r.status))});return r.json()})}
-function nmStatus(t,ok){var e=$('nmst');e.textContent=t;e.style.color=ok?'#14532d':'#7f1d1d'}
+function nmStatus(t,ok){var e=$('nmst');e.textContent=t;e.style.color='';e.className='hint '+(ok?'nmok':'nmbad')}
 function noName(){if(editNm&&oldNm){uname=oldNm;try{localStorage.setItem('pn_name',oldNm)}catch(e){}clearTimeout(hideT);profUi();return}uname='';try{localStorage.removeItem('pn_name')}catch(e){}clearTimeout(hideT);profUi()}
 var hideT=0,editNm=false,oldNm='';
 function profUi(){var has=!!uname,p=$('prof');p.hidden=!has;$('nmwrap').hidden=(has&&!editNm)||!(AUTH||GUEST);if(has){$('pname').textContent=uname;$('pmail').textContent=AUTH?(AUTH.email||''):'Guest · name saved on this phone only';$('psignout').textContent=AUTH?'Sign out':'Sign in'}}
