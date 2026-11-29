@@ -457,7 +457,7 @@
     if (T < 0.35) { suddenAt = dist + 10; return; }
     for (var i = 0; i < obstacles.length; i++) {
       var o = obstacles[i], oz = o.z + (speed + (o.extra || 0)) * T;
-      if (Math.abs(oz - zl) < 5 + (o.type === 'pit' || o.type === 'branch' ? o.len / 2 : 0)) { suddenAt = dist + 10; return; }
+      if (Math.abs(oz - zl) < speed * 1.4 + 3 + (o.type === 'pit' || o.type === 'branch' ? o.len / 2 : 0)) { suddenAt = dist + 6; return; }
     }
     var fy0 = GY / U + 2;
     obstacles.push({ type: 'rock', z: zl - speed * T, hz: 0.6, h: 1.1, fy: fy0, fy0: fy0, fv: fy0 / T });
@@ -500,6 +500,23 @@
     var z = -((W - PX) / U + 3), r = Math.random();
     var gap = (speed * 0.8 + 4 + rand(0, 6)) * (season === 3 ? 0.8 : 0.92);
     var h, rad;
+    var isBird = dist > 90 && r < (season === 2 ? 0.32 : 0.2);
+    // Parrots fly faster than the ground scrolls, so they can catch up with an earlier log or pit.
+    // Push the new row further out until it reaches the runner at least ~1.1 s apart from any other hazard.
+    if (isBird || obstacles.some(function (o) { return o.extra; })) {
+      var tries = 0;
+      while (tries++ < 80) {
+        var tn = -z / (speed + (isBird ? 3 : 0)), bad = false;
+        for (var ci = 0; ci < obstacles.length; ci++) {
+          var oc = obstacles[ci];
+          if (!(isBird || oc.extra)) continue;
+          var to = Math.max(0, -oc.z) / (speed + (oc.extra || 0));
+          if (Math.abs(tn - to) < 1.1 + ((oc.len || 0) / 2 + 2.6) / speed) { bad = true; break; }
+        }
+        if (!bad) break;
+        z -= 1;
+      }
+    }
     // New hazards appear as the run goes on: logs and snakes first, then pits, then parrots.
     if (dist > 90 && r < (season === 2 ? 0.32 : 0.2)) {
       addObstacle({ type: 'bird', z: z, hz: 0.6, ylo: 1.15, yhi: 1.95, extra: 3 });
@@ -529,7 +546,12 @@
     // a line of coins between this row and the last one
     if (Math.random() < (season === 0 ? 0.3 : 0.15)) fruitLine(z + lastGap * 0.5, 5, 1.6, 0.9);
     if (dist > 30 && Math.random() < 0.1) fruitArc(z + lastGap * 0.5, 9, 3.4);
-    if (dist > 60 && Math.random() < 0.18) addBranch(z - 2);
+    // A low branch gets its own space ahead of the row, never on top of a pit, log or parrot.
+    if (!isBird && dist > 60 && Math.random() < 0.18) {
+      var boff = speed * 0.6 + 4;
+      addBranch(z - boff);
+      gap += boff + 4;
+    }
     lastGap = gap;
     nextGap = gap;
   }
