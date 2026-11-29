@@ -354,7 +354,7 @@ function notifOn(){return NOTIF&&'Notification' in window&&Notification.permissi
 function nUi(){var ok='Notification' in window;try{var nb=$('nbanner');if(nb)nb.hidden=!(ok&&!notifOn()&&Notification.permission==='default')}catch(e){}$('ntf').textContent=!ok?'🔕 Alerts not supported here':notifOn()?'🔔 Message alerts: On':Notification.permission==='denied'?'🔕 Blocked in browser settings':'🔔 Turn on message alerts'}
 function notify(title,body,tag){var o={body:body,tag:tag||'pn',renotify:true,icon:'icon-192.png',badge:'icon-192.png',vibrate:[100,50,100]};
  if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(function(r){return r.showNotification(title,o)}).catch(function(){try{new Notification(title,o)}catch(e){}});else try{new Notification(title,o)}catch(e){}}
-function noteQ(r){if(!notifOn()||!document.hidden)return;var P=parse(r.body),b=P.tm?'🕒 Dropped the time':r.style==='secret'?'🤫 A secret note':P.dr?'🎨 Sent you a drawing':'Open Popup to read it';notify(r.from_name+' sent you a note',(P.rp?'↩ ':'')+b,'pn-'+r.from_name)}
+function noteQ(r){if(!notifOn()||!document.hidden)return;var P=parse(r.body),b='Sent a note';notify(r.from_name+' sent you a note',(P.rp?'↩ ':'')+b,'pn-'+r.from_name)}
 var VAPID='BMzCCQd_qtSs_Jweevo7wZaLOOf2eaGI0hUdqh2iQyJlRhMZ2oekV8qijSnp_Q0d80ZCfgtulWLh6W3e5jz886k';/* paste your VAPID public key here (see push-setup) */
 function u8(k){var p='='.repeat((4-k.length%4)%4),b=atob((k+p).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function pushSub(){if(!VAPID||!notifOn()||!uname||!navigator.serviceWorker||!('PushManager' in window))return;
