@@ -244,3 +244,4 @@ details.opt>summary::-webkit-details-marker{display:none}details.opt[open]>summa
 .trow.un{box-shadow:inset 4px 0 0 var(--p-accent,var(--sun)),0 2px 0 rgba(0,0,0,.18)}
 .trow .udot{width:auto;height:auto;background:none;border-radius:0;font-size:1.25rem;line-height:1}
 .trow .udot::before{content:"🎈"}
+.trow .cbadge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.75rem;font-weight:800;vertical-align:1px}
