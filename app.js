@@ -271,7 +271,7 @@ function coinBadge(k){var n=chatTot[k]|0;return n>0?' <span class="cbadge">🪙 
 function ibUi(){
  try{stkUi()}catch(e){}
  var T={},tot=0;chatTot={};
- msgs.forEach(function(m){var k=thKey(m);chatTot[k]=(chatTot[k]||0)+(m.c|0)});
+ msgs.forEach(function(m){if(m.mine)return;var k=thKey(m);chatTot[k]=(chatTot[k]||0)+(m.c|0)});
  msgs.forEach(function(m){var k=thKey(m),o=T[k]||(T[k]={k:k,last:null,un:0});if(!o.last||+m.t>+o.last.t||(+m.t===+o.last.t&&m.id>o.last.id))o.last=m;if(!m.mine&&!m.seen){o.un++;tot++}});
  $('pdot').hidden=!tot;
  var home=$('ib-home'),th=$('ib-thread');home.hidden=!!curTh;th.hidden=!curTh;
