@@ -1,0 +1,7 @@
+#whoSug{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;max-height:240px;overflow:auto;background:#0b1038;border:2px solid #19e3ff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#whoSug[hidden]{display:none}
+#whoSug button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;background:none;border:0;color:#fff;font:inherit;text-align:left;cursor:pointer}
+#whoSug button:active,#whoSug button.on{background:rgba(25,227,255,.18)}
+#whoSug .sa{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+#whoSug .sn b{color:#19e3ff}
+#whoSug .se{padding:12px;opacity:.7;font-size:.9em}
