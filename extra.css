@@ -5,3 +5,6 @@
 #whoSug .sa{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 #whoSug .sn b{color:#19e3ff}
 #whoSug .se{padding:12px;opacity:.7;font-size:.9em}
+/* Keep Send visible while writing: pinned to the bottom of the screen */
+#p-write #send{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 0 0 10px var(--p-panel,#2a2220),0 6px 18px rgba(0,0,0,.35)}
+#p-write .composer{overflow:visible}
