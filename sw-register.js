@@ -89,3 +89,34 @@
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
   setInterval(check,10*60*1000);
 })();
+
+// Always-visible "Install" button (stays after the top bar is dismissed)
+(function(){
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if(standalone)return;
+  var deferred=null,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  function help(){
+    if(document.getElementById('instHelp'))return;
+    var h=document.createElement('div');h.id='instHelp';
+    h.setAttribute('style','position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99997;padding:14px;border-radius:14px;background:#1d1b3a;color:#fff;font:600 15px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)');
+    var steps=ios?'Tap the <b>Share</b> button, then <b>\u201CAdd to Home Screen\u201D</b>.':'Tap the <b>\u22EE</b> menu at the top right of Chrome, then <b>\u201CInstall app\u201D</b> or <b>\u201CAdd to Home screen\u201D</b>.';
+    h.innerHTML='<div style="margin-bottom:10px">\uD83D\uDCF2 '+steps+'</div><button style="border:0;border-radius:10px;padding:8px 16px;font:700 14px inherit;background:#ff7a00;color:#fff">Got it</button>';
+    h.querySelector('button').onclick=function(){h.remove()};
+    document.body.appendChild(h);
+  }
+  function add(){
+    if(document.getElementById('instBtn'))return;
+    var anchor=document.getElementById('credit');if(!anchor||!anchor.parentNode)return;
+    var b=document.createElement('button');b.id='instBtn';b.type='button';
+    b.textContent='\uD83D\uDCF2 Install Popup on your phone';
+    b.setAttribute('style','display:block;width:calc(100% - 24px);margin:14px 12px 0;padding:14px;border-radius:14px;border:3px solid var(--p-accent,#ff7a00);background:var(--p-accent,#ff7a00);color:var(--p-ink,#fff);font:inherit;font-weight:800;cursor:pointer');
+    b.onclick=function(){
+      if(deferred){var d=deferred;deferred=null;d.prompt();d.userChoice.then(function(){}).catch(function(){})}
+      else help();
+    };
+    anchor.parentNode.insertBefore(b,anchor);
+  }
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+  window.addEventListener('appinstalled',function(){var b=document.getElementById('instBtn');if(b)b.remove();var h=document.getElementById('instHelp');if(h)h.remove()});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+})();
