@@ -12,6 +12,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700&family=Bungee&family=Rajdhani:wght@500;700&family=Righteous&family=Nunito:wght@600;800&family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+#whoSug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;max-height:240px;overflow:auto;background:#0b1038;border:2px solid #19e3ff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#whoSug[hidden]{display:none}
+#whoSug button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;background:none;border:0;color:#fff;font:inherit;text-align:left;cursor:pointer}
+#whoSug button:active,#whoSug button.on{background:rgba(25,227,255,.18)}
+#whoSug .sa{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+#whoSug .sn b{color:#19e3ff}
+#whoSug .se{padding:12px;opacity:.7;font-size:.9em}
+</style>
 </head><body>
 <div id="gate" hidden><div class="logo">🎈</div><h2>Popup</h2><p>Sign in with Google to start playing. You will pick your name right after.</p><button id="gbtn" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><small>Signing in keeps your name safe and works on any phone.</small></div>
 <div id="ngate" hidden><div class="logo">✍️</div><h2>Pick your name</h2><p>Friends will see this name on your notes. Choose a unique one, up to 8 letters.</p><div id="gname"><input id="gnm" type="text" maxlength="8" placeholder="Your name" autocomplete="off" autocapitalize="words" aria-label="Your name"><div id="gnst"></div><button id="gstart" type="button" disabled>Continue</button></div></div>
@@ -34,8 +43,9 @@
   <div id="nmwrap" hidden><div class="row" style="margin-bottom:10px"><input type="text" id="nm" maxlength="8" placeholder="Pick a unique name" autocomplete="off"></div>
   <p class="hint" id="nmst" style="margin:-4px 2px 10px;font-weight:800"></p></div>
   <details class="opt"><summary>Streaks &amp; alerts</summary><div id="stkbar" class="stkbar"></div><button class="drawbtn" id="ntf" type="button" style="width:100%;margin:0 0 10px"></button><div class="symrow"><span>Streak symbol</span><span id="symrow" style="display:flex;gap:6px"></span></div></details><div class="composer"><div class="rbar" id="rbar" hidden><span id="rtxt"></span><button id="rx" type="button" aria-label="Cancel reply">✕</button></div>
-   <div class="row"><span>To</span><input type="text" id="who" list="whoList" maxlength="8" value="Everyone" autocomplete="off" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--mute);background:transparent;color:var(--ink)"><datalist id="whoList"><option value="Everyone"></datalist></div>
+   <div class="row"><span>To</span><div style="flex:1;min-width:0;position:relative"><input type="text" id="who" maxlength="8" value="Everyone" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--mute);background:transparent;color:var(--ink);width:100%;box-sizing:border-box"><div id="whoSug" hidden></div><datalist id="whoList" hidden></datalist></div></div>
    <div id="whoh"></div>
+   <button type="button" id="findf" class="drawbtn" style="width:100%;margin:6px 0 2px">👥 Find friends from my contacts</button>
    <div class="row"><input type="text" id="txt" maxlength="80" placeholder="Type your note…" style="flex:1;min-width:0"><button class="drawbtn ic" id="draw" type="button" aria-label="Draw a note (paid in ink coins)">🎨</button><button type="button" class="tmb" id="tmb" aria-label="Send just the time to keep your streak"><span id="tmp"></span></button></div>
    <div class="emo" id="emo"></div>
    <div class="sw" id="sw"></div><div class="styles" id="styles"></div>
@@ -47,7 +57,7 @@
  <div class="panel" id="p-inbox">
   <div id="ib-home">
    <input type="search" id="isearch" placeholder="Search friends" autocomplete="off">
-   <div class="ifr" id="ifriends"></div>
+   <div class="ifr" id="ifriends" style="display:none"></div>
    <div class="ichips" id="ichips"><button data-f="all" class="on">All</button><button data-f="dm">Friends</button><button data-f="every">Everyone</button><button data-f="unread">Unread</button></div>
    <div id="ithreads"></div>
    <button class="demo" id="demo">Preview: notes from friends</button>
@@ -136,7 +146,7 @@ function pull(){if((document.hidden&&!notifOn())||!uname)return Promise.resolve(
   return checkReceipts().then(function(){return n})}).catch(function(){return -1})}
 function loop(){clearTimeout(loopT);loopT=setTimeout(function(){pull().then(function(n){gap=n>0?3000:Math.min(gap*1.5,20000);loop()})},gap+Math.random()*800)}
 function bump(){gap=3000;loop()}
-function startSync(){if(synced)return;synced=true;pull().then(loop);document.addEventListener('visibilitychange',function(){if(!document.hidden)bump()})}
+function startSync(){if(synced)return;synced=true;loadContacts();try{regEmail()}catch(e){}try{loadFriends()}catch(e){}pull().then(loop);document.addEventListener('visibilitychange',function(){if(!document.hidden)bump()})}
 function gUi(){$('gate').hidden=!!(AUTH||GUEST);profUi()}
 function loadGame(){if(!gf.getAttribute('src'))gf.src='game.html'}
 $('gstart').onclick=function(){if(uname)profUi()};
@@ -223,16 +233,62 @@ function sentRender(){var box=$('sentList');box.innerHTML='';
 function sub(p){['write','inbox','sent'].forEach(function(k){$('p-'+k).classList.toggle('on',k===p)});[].forEach.call($('subnav').children,function(b){b.classList.toggle('on',b.dataset.p===p)});renderAll();whoUi()}
 [].forEach.call($('subnav').children,function(b){b.onclick=function(){if(b.dataset.p==='inbox')curTh=null;sub(b.dataset.p)}});
 $('txt').oninput=costUi;
-function whoUi(){var v=($('who').value||'').trim(),h=$('whoh');var every=!v||v.toLowerCase()==='everyone',l=every?'':stkLine(v);h.textContent=every?'👥 Everyone will see this note · streaks need a friend':'🔒 Only '+v+' will see this note'+(l?' · '+l:'')}
+function whoUi(){var v=($('who').value||'').trim(),h=$('whoh');var every=!v||v.toLowerCase()==='everyone',l=every?'':stkLine(v);h.textContent=every?'👥 Sends to all your chats (each costs coins) · streaks need a friend':'🔒 Only '+v+' will see this note'+(l?' · '+l:'')}
 $('who').addEventListener('input',whoUi);whoUi();
+/* ---- Recipient search (only people you already chat with) ---- */
+(function(){
+ var inp=$('who'),box=$('whoSug');
+ function contacts(){var a=[],o=$('whoList').options;for(var i=0;i<o.length;i++)if(o[i].value.toLowerCase()!=='everyone')a.push(o[i].value);return a}
+ function pick(n){inp.value=n;box.hidden=true;inp.blur();whoUi()}
+ function row(n,q){var b=document.createElement('button');b.type='button';var a=document.createElement('span');a.className='sa';a.style.background=n==='Everyone'?'#6228d7':pcol(n);a.textContent=n==='Everyone'?'\uD83D\uDC65':n.charAt(0).toUpperCase();var t=document.createElement('span');t.className='sn';var i=q?n.toLowerCase().indexOf(q):-1;t.innerHTML=i>=0?esc(n.slice(0,i))+'<b>'+esc(n.slice(i,i+q.length))+'</b>'+esc(n.slice(i+q.length)):esc(n);b.appendChild(a);b.appendChild(t);b.onmousedown=b.ontouchstart=function(e){e.preventDefault();pick(n)};return b}
+ function show(){var q=inp.value.trim().toLowerCase();if(q==='everyone')q='';var list=contacts().filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0});list.sort(function(a,b){var x=a.toLowerCase().indexOf(q),y=b.toLowerCase().indexOf(q);return (x===0?0:1)-(y===0?0:1)||a.localeCompare(b)});
+  box.innerHTML='';if(!q)box.appendChild(row('Everyone',''));list.forEach(function(n){box.appendChild(row(n,q))});
+  if(!box.children.length){var e=document.createElement('div');e.className='se';e.textContent='No chats match \u201C'+inp.value.trim()+'\u201D';box.appendChild(e)}
+  box.hidden=false}
+ inp.addEventListener('focus',function(){inp.select();show()});
+ inp.addEventListener('input',show);
+ inp.addEventListener('blur',function(){setTimeout(function(){box.hidden=true;if(!inp.value.trim())inp.value='Everyone';whoUi()},150)});
+})();
+
+/* ---- Find friends from phone contacts ---- */
+function sha256(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}
+function regEmail(){if(!AUTH||!uname)return;var k='pn_reg_'+uname;try{if(localStorage.getItem(k))return}catch(e){}
+ sb('rpc/pn_reg_email',{p_dev:DEV}).then(function(){try{localStorage.setItem(k,'1')}catch(e){}}).catch(function(){})}
+function loadFriends(){var a=[];try{a=JSON.parse(localStorage.getItem('pn_friends')||'[]')}catch(e){}a.forEach(addWho)}
+$('findf').onclick=function(){
+ if(!AUTH){toast('Sign in with Google first');return}
+ if(!uname){toast('Pick your name first');return}
+ if(!('contacts' in navigator)||!('ContactsManager' in window)){toast('Your browser cannot open contacts. Try Chrome on Android.');return}
+ navigator.contacts.select(['email'],{multiple:true}).then(function(list){
+  var emails={};list.forEach(function(c){(c.email||[]).forEach(function(e){e=String(e).trim().toLowerCase();if(e&&e.indexOf('@')>0)emails[e]=1})});
+  var arr=Object.keys(emails).slice(0,500);
+  if(!arr.length){toast('No email addresses in the contacts you picked');return}
+  return Promise.all(arr.map(sha256)).then(function(h){return sb('rpc/pn_match_contacts',{p_hashes:h,p_dev:DEV})}).then(function(rows){
+   var names=(rows||[]).map(function(r){return r&&r.name?r.name:r}).filter(function(n){return n&&!isMe(n)});
+   var old=[];try{old=JSON.parse(localStorage.getItem('pn_friends')||'[]')}catch(e){}
+   names.forEach(function(n){if(old.indexOf(n)<0)old.push(n);addWho(n)});
+   try{localStorage.setItem('pn_friends',JSON.stringify(old))}catch(e){}
+   toast(names.length?('\uD83C\uDF88 '+names.length+' friend'+(names.length>1?'s':'')+' from your contacts '+(names.length>1?'are':'is')+' on Popup'):'None of those contacts are on Popup yet');
+   if(names.length){var w=$('who');w.focus()}
+  })}).catch(function(e){if(e&&e.name==='AbortError')return;toast('Could not check contacts. Try again.')})};
+
 function renderAll(){feed();sentRender();try{ibUi()}catch(e){}}
 function post(from,text,st,to,mine){var P=parse(text),c=bodyCost(P)+ST[st][2],myid=nid;if(!stats[from])stats[from]={n:0,p:0};stats[from].n++;stats[from].p+=c;msgs.push({t:new Date(),id:nid++,from:from,mine:!!mine,to:to||(mine?'Everyone':'You'),text:P.text,rp:P.rp,dr:P.dr,tm:P.tm,tk:P.tk,st:st,c:c,open:false,seen:!!mine,fresh:!!mine,col:(mine?hue:'')});renderAll();if(!mine){beep('pop');toast('New message from '+from)}return myid}
 var replyTo=null;
+function contactList(){var a=[],o=$('whoList').options;for(var i=0;i<o.length;i++)if(o[i].value.toLowerCase()!=='everyone'&&!isMe(o[i].value))a.push(o[i].value);return a}
+function loadContacts(){if(!uname)return;sb('rpc/pn_contacts',{p_name:uname}).then(function(rows){(rows||[]).forEach(function(r){addWho(r&&r.name?r.name:r)})}).catch(function(){})}
 function sendBody(o){var to=($('who').value||'').trim()||'Everyone',col=hue,btn=o.btn,c=o.c,t=o.body;
- pts-=c;wal(true);toGame({t:'set',v:pts});btn.disabled=true;
- sb('rpc/pn_send',{p_from:uname,p_dev:DEV,p_to:to,p_body:t,p_style:o.sty,p_coins:c,p_col:col}).then(function(id){
-  ingest({id:id,from_name:uname,to_name:to,body:t,style:o.sty,coins:c,col:col},{mine:true});o.done();replyTo=null;rbar();renderAll();var k=stkTick(to);toast('Sent · −'+c+' coins'+(k?' · '+k:''));bump();
- }).catch(function(e){pts+=c;wal(true);toGame({t:'set',v:pts});var m=String(e&&e.message||'');toast(m.indexOf('no such person')>=0?'No one has that name yet':m.indexOf('slow down')>=0?'Slow down a little, then try again':'Could not send. Check your internet and try again')}).then(function(){btn.disabled=false})}
+ var every=to.toLowerCase()==='everyone',R=every?contactList():[to];
+ if(!R.length){toast('No chats yet. Pick a friend in \u201CTo\u201D first');return}
+ var tot=c*R.length;if(pts<tot){toast('Need '+tot+' coins to send to '+R.length+' chats');return}
+ pts-=tot;wal(true);toGame({t:'set',v:pts});btn.disabled=true;
+ var ok=0,fail=0,err='',last='';
+ var jobs=R.map(function(r){return sb('rpc/pn_send',{p_from:uname,p_dev:DEV,p_to:r,p_body:t,p_style:o.sty,p_coins:c,p_col:col}).then(function(id){ok++;last=r;ingest({id:id,from_name:uname,to_name:r,body:t,style:o.sty,coins:c,col:col},{mine:true})}).catch(function(e){fail++;err=String(e&&e.message||'')})});
+ Promise.all(jobs).then(function(){
+  if(fail){pts+=c*fail;wal(true);toGame({t:'set',v:pts})}
+  if(ok){o.done();replyTo=null;rbar();renderAll();var k=every?'':stkTick(last);toast(every?'Sent to '+ok+' chat'+(ok>1?'s':'')+(fail?' · '+fail+' failed':'')+' \u00B7 \u2212'+c*ok+' coins':'Sent \u00B7 \u2212'+c+' coins'+(k?' \u00B7 '+k:''));bump()}
+  else toast(err.indexOf('no such person')>=0?'No one has that name yet':err.indexOf('slow down')>=0?'Slow down a little, then try again':'Could not send. Check your internet and try again');
+  btn.disabled=false})}
 $('send').onclick=function(){
  if(!uname){toast('Pick a free name first');$('nm').focus();return}
  var t=$('txt').value.trim();if(!t){toast('Type a note in step 2 first, or tap 🕒 Time');return}
