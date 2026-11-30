@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700&family=Bungee&family=Rajdhani:wght@500;700&family=Righteous&family=Nunito:wght@600;800&family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-#whoSug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;max-height:240px;overflow:auto;background:#0b1038;border:2px solid #19e3ff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#whoSug{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;max-height:240px;overflow:auto;background:#0b1038;border:2px solid #19e3ff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #whoSug[hidden]{display:none}
 #whoSug button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;background:none;border:0;color:#fff;font:inherit;text-align:left;cursor:pointer}
 #whoSug button:active,#whoSug button.on{background:rgba(25,227,255,.18)}
@@ -237,17 +237,17 @@ function whoUi(){var v=($('who').value||'').trim(),h=$('whoh');var every=!v||v.t
 $('who').addEventListener('input',whoUi);whoUi();
 /* ---- Recipient search (only people you already chat with) ---- */
 (function(){
- var inp=$('who'),box=$('whoSug');
+ var inp=$('who'),box=$('whoSug');var touching=0;
  function contacts(){var a=[],o=$('whoList').options;for(var i=0;i<o.length;i++)if(o[i].value.toLowerCase()!=='everyone')a.push(o[i].value);return a}
  function pick(n){inp.value=n;box.hidden=true;inp.blur();whoUi()}
- function row(n,q){var b=document.createElement('button');b.type='button';var a=document.createElement('span');a.className='sa';a.style.background=n==='Everyone'?'#6228d7':pcol(n);a.textContent=n==='Everyone'?'\uD83D\uDC65':n.charAt(0).toUpperCase();var t=document.createElement('span');t.className='sn';var i=q?n.toLowerCase().indexOf(q):-1;t.innerHTML=i>=0?esc(n.slice(0,i))+'<b>'+esc(n.slice(i,i+q.length))+'</b>'+esc(n.slice(i+q.length)):esc(n);b.appendChild(a);b.appendChild(t);b.onmousedown=b.ontouchstart=function(e){e.preventDefault();pick(n)};return b}
+ function row(n,q){var b=document.createElement('button');b.type='button';var a=document.createElement('span');a.className='sa';a.style.background=n==='Everyone'?'#6228d7':pcol(n);a.textContent=n==='Everyone'?'\uD83D\uDC65':n.charAt(0).toUpperCase();var t=document.createElement('span');t.className='sn';var i=q?n.toLowerCase().indexOf(q):-1;t.innerHTML=i>=0?esc(n.slice(0,i))+'<b>'+esc(n.slice(i,i+q.length))+'</b>'+esc(n.slice(i+q.length)):esc(n);b.appendChild(a);b.appendChild(t);var sx=0,sy=0,mv=false;b.onmousedown=function(e){e.preventDefault()};b.ontouchstart=function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;mv=false;touching=1};b.ontouchmove=function(e){var t=e.touches[0];if(Math.abs(t.clientX-sx)>8||Math.abs(t.clientY-sy)>8)mv=true};b.ontouchend=function(e){setTimeout(function(){touching=0},400);if(!mv){e.preventDefault();pick(n)}};b.ontouchcancel=function(){mv=true;setTimeout(function(){touching=0},400)};b.onclick=function(){pick(n)};return b}
  function show(){var q=inp.value.trim().toLowerCase();if(q==='everyone')q='';var list=contacts().filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0});list.sort(function(a,b){var x=a.toLowerCase().indexOf(q),y=b.toLowerCase().indexOf(q);return (x===0?0:1)-(y===0?0:1)||a.localeCompare(b)});
   box.innerHTML='';if(!q)box.appendChild(row('Everyone',''));list.forEach(function(n){box.appendChild(row(n,q))});
   if(!box.children.length){var e=document.createElement('div');e.className='se';e.textContent='No chats match \u201C'+inp.value.trim()+'\u201D';box.appendChild(e)}
   box.hidden=false}
  inp.addEventListener('focus',function(){inp.select();show()});
  inp.addEventListener('input',show);
- inp.addEventListener('blur',function(){setTimeout(function(){box.hidden=true;if(!inp.value.trim())inp.value='Everyone';whoUi()},150)});
+ inp.addEventListener('blur',function(){setTimeout(function(){if(touching)return;box.hidden=true;if(!inp.value.trim())inp.value='Everyone';whoUi()},150)});
 })();
 
 /* ---- Find friends from phone contacts ---- */
