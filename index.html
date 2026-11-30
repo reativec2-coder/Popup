@@ -64,6 +64,12 @@
 </section>
 <div id="dsheet" hidden><div class="dbox"><div class="dhead"><b>🎨 Draw a note</b><button id="dx" type="button" aria-label="Close">✕</button></div><p class="dhint" id="dto"></p><canvas id="dcv" width="640" height="640"></canvas><div class="ink"><i id="inkfill"></i></div><div class="sw" id="dpal"></div><div class="dtools"><button id="dsz" type="button">Brush: thin</button><button id="dundo" type="button">↩ Undo</button><button id="dclr" type="button">🗑 Clear</button></div><div class="row"><span>Style</span><select id="dst"></select></div><div class="cost" id="dcost"></div><button class="cta" id="dsend" type="button">Send</button></div></div>
 <div id="bg"></div><div id="toast"></div>
+<script>
+(function(){function show(m){var d=document.getElementById('dbgErr');if(!d){d=document.createElement('pre');d.id='dbgErr';d.setAttribute('style','position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;max-height:40vh;overflow:auto;margin:0;padding:10px;border-radius:10px;background:#b00020;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap');document.body.appendChild(d)}d.textContent+=m+'\n'}
+window.addEventListener('error',function(e){var t=e.target;if(t&&(t.src||t.href)&&t!==window){show('FAILED TO LOAD: '+(t.src||t.href))}else{show('JS ERROR: '+e.message+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')')}},true);
+window.addEventListener('unhandledrejection',function(e){show('PROMISE ERROR: '+(e.reason&&e.reason.message||e.reason))});
+window.addEventListener('load',function(){setTimeout(function(){var w=document.getElementById('wallet');if(w&&/ pts$/.test(w.textContent))show('app.js did not start (wallet never updated)')},1500)})})();
+</script>
 <script src="app.js"></script>
 <script src="sw-register.js"></script>
 </body></html>
