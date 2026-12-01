@@ -9,8 +9,8 @@ function save(){try{localStorage.setItem('stride-wallet',String(pts))}catch(e){}
 function wal(b){$('wallet').textContent=pts+' 🪙';if(b){$('wallet').classList.add('bump');setTimeout(function(){$('wallet').classList.remove('bump')},200)}save()}
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 function confetti(x,y,n){n=n||60;var c=['#f5b82e','#e63946','#2fc58a','#4aa3ff','#ffffff','#ff8a3d'];for(var i=0;i<n;i++){var d=document.createElement('div'),s=6+Math.random()*8;d.className='conf';d.style.cssText='left:'+x+'px;top:'+y+'px;width:'+s+'px;height:'+(i%3?s:s*.5)+'px;border-radius:'+(i%2?'50%':'2px')+';background:'+c[i%6]+';animation-duration:'+(1.1+Math.random()*.8)+'s';var a=Math.random()*6.28,r=120+Math.random()*260;d.style.setProperty('--x',Math.cos(a)*r+'px');d.style.setProperty('--y',(Math.sin(a)*r+120)+'px');document.body.appendChild(d);setTimeout(function(q){q.remove()},2000,d)}}
-function tab(n){['1','2','3'].forEach(function(k){$('v'+k).classList.toggle('on',k==n);$('t'+k).classList.toggle('on',k==n)});if(n==3){pauseGame();var fc=$('fc');if(fc&&!fc.getAttribute('src'))fc.src='feelcraft.html'}if(n==2){pauseGame();if(!uname)sub('write');else if(!tab.k){tab.k=1;curTh=null;sub('inbox')}else renderAll()}}
-$('t1').onclick=function(){tab(1)};$('t2').onclick=function(){tab(2)};$('t3').onclick=function(){tab(3)};
+function tab(n){['1','2','3'].forEach(function(k){var v=$('v'+k),t=$('t'+k);if(v)v.classList.toggle('on',k==n);if(t)t.classList.toggle('on',k==n)});if(n==3){pauseGame();var fc=$('fc');if(fc&&!fc.getAttribute('src'))fc.src='feelcraft.html'}if(n==2){pauseGame();if(!uname)sub('write');else if(!tab.k){tab.k=1;curTh=null;sub('inbox')}else renderAll()}}
+[1,2,3].forEach(function(n){var b=$('t'+n);if(b)b.onclick=function(){tab(n)}});
 
 /* ---- Run (Stride) ---- */
 var uname='';try{uname=localStorage.getItem('pn_name')||''}catch(e){}
