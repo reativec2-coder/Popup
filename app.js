@@ -142,13 +142,13 @@ function rank(){
    var d=document.createElement('div');d.className='rk'+(k==='You'||isMe(k)?' me':'');d.dataset.k=k;d.style.borderLeft='8px solid '+(PC[k]||pcol(k));
    d.innerHTML='<span class="n">'+(i==0&&stats[k].n?'👑':(i+1))+'</span><b>'+(k==='You'&&uname?uname:k)+'</b><span class="badge">'+stats[k].n+(stats[k].n==1?' note · ':' notes · ')+stats[k].p+' coins</span>';box.appendChild(d)})})}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var CARD={pop:'#ff9a8b',poke:'#ffd45e',secret:'#c3c9d6',plane:'#8ec9ff',boom:'#ffb066',spin:'#c7a6ff',rain:'#7fe0d4',love:'#ffa3cf',ghost:'#ddd5ff',bubble:'#b9ecff',fire:'#ffb27a',snow:'#d6eeff',party:'#ffb3dc',thunder:'#fff08a',stars:'#c9c2ff',nova:'#ffe14d'};
+var CARDCOL={pop:'#ff9a8b',poke:'#ffd45e',secret:'#c3c9d6',plane:'#8ec9ff',boom:'#ffb066',spin:'#c7a6ff',rain:'#7fe0d4',love:'#ffa3cf',ghost:'#ddd5ff',bubble:'#b9ecff',fire:'#ffb27a',snow:'#d6eeff',party:'#ffb3dc',thunder:'#fff08a',stars:'#c9c2ff',nova:'#ffe14d'};
 function feed(){
  var box=$('list');box.innerHTML='';
  var un=msgs.filter(function(m){return !m.mine&&!m.seen}).length,ib=$('ibadge');ib.textContent=un;ib.hidden=!un;
  var order=Object.keys(stats).sort(function(a,b){return stats[b].p-stats[a].p||(a<b?-1:1)});
  thMsgs().sort(curTh?function(a,b){return b.id-a.id}:function(a,b){return stats[b.from].p-stats[a.from].p||(a.from<b.from?-1:a.from>b.from?1:0)||b.id-a.id}).forEach(function(m){
-  var d=document.createElement('div');d.className='msg'+(m.st==='nova'?' holo':'');d.dataset.id=m.id;var col=m.col||CARD[m.st];d.style.borderStyle='solid';d.style.borderWidth='3px';d.style.borderColor='#000';d.style.borderRadius='16px';d.style.boxShadow='5px 5px 0 #000';if(m.st!=='nova')d.style.background=col;d.style.color='#000';
+  var d=document.createElement('div');d.className='msg'+(m.st==='nova'?' holo':'');d.dataset.id=m.id;var col=m.col||CARDCOL[m.st];d.style.borderStyle='solid';d.style.borderWidth='3px';d.style.borderColor='#000';d.style.borderRadius='16px';d.style.boxShadow='5px 5px 0 #000';if(m.st!=='nova')d.style.background=col;d.style.color='#000';
   var mine=!!m.mine,used=stats[m.from].p,top=order[0]===m.from&&used>0;
   if(!mine&&!m.seen){var nb=document.createElement('div');nb.className='msg newb';nb.dataset.id=m.id;nb.innerHTML='<div style="font-size:2.2rem">'+(m.tm?'🕒':'📨')+'</div><b style="font-size:1.15rem">'+(m.tm?'Time drop from ':'New message from ')+esc(m.from)+'</b><div style="font-size:.85rem;margin-top:2px">'+used+' coins used · Tap to open</div><div style="font-size:.72rem;opacity:.75;margin-top:2px">'+when(m.t)+'</div>';nb.onclick=function(){m.seen=true;m.fresh=true;if(m.dm)sb('rpc/pn_open',{p_id:m.id,p_dev:DEV}).catch(function(){});feed()};box.appendChild(nb);return}
   var lock=m.st==='secret'&&!mine&&!m.open;

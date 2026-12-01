@@ -18,7 +18,7 @@
 <div id="ngate" hidden><div class="logo">✍️</div><h2>Pick your name</h2><p>Friends will see this name on your notes. Choose a unique one, up to 8 letters.</p><div id="gname"><input id="gnm" type="text" maxlength="8" placeholder="Your name" autocomplete="off" autocapitalize="words" aria-label="Your name"><div id="gnst"></div><button id="gstart" type="button" disabled>Continue</button></div></div>
 <header><h1>🎈 Popup</h1><div class="wallet" id="wallet">0 pts</div><button id="thm" aria-label="Change theme" style="border:0;background:transparent;font-size:1.4rem">🎨</button><button id="snd" style="border:0;background:transparent;font-size:1.4rem">🔊</button><button id="gm" type="button" aria-label="Choose game" style="border:0;background:transparent;font-size:1.4rem">🕹️</button></header>
 <style>nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#v3 iframe{width:100%;height:calc(100dvh - 200px);min-height:420px;border:0;border-radius:18px;display:block}</style>
-<nav><button id="t1" class="on">Run</button><button id="t2">Chat</button><button id="t3">Feel</button></nav>
+<nav><button id="t1" class="on">Run</button><button id="t2">Chat</button><button id="t3">🎴 Cards</button></nav>
 <section class="view on" id="v1">
  <iframe id="game" title="Jungle run" allow="fullscreen"></iframe>
  <p class="hint" id="ghint">Run, jump and grab coins. Coins are your points: spend them on notes in Chat or on new runners in the shop. They are hard to earn, so spend wisely.</p>
@@ -64,7 +64,7 @@
  <div class="panel" id="p-board"><div id="xboard"></div></div>
 </section>
 <section class="view" id="v3">
- <iframe id="fc" title="Feelcraft" allow="fullscreen"></iframe>
+ <iframe id="fc" title="Make a card" allow="fullscreen"></iframe>
 </section>
 <div id="dsheet" hidden><div class="dbox"><div class="dhead"><b>🎨 Draw a note</b><button id="dx" type="button" aria-label="Close">✕</button></div><p class="dhint" id="dto"></p><canvas id="dcv" width="640" height="640"></canvas><div class="ink"><i id="inkfill"></i></div><div class="sw" id="dpal"></div><div class="dtools"><button id="dsz" type="button">Brush: thin</button><button id="dundo" type="button">↩ Undo</button><button id="dclr" type="button">🗑 Clear</button></div><div class="row"><span>Style</span><select id="dst"></select></div><div class="cost" id="dcost"></div><button class="cta" id="dsend" type="button">Send</button></div></div>
 <div id="bg"></div><div id="toast"></div>
@@ -74,6 +74,6 @@ window.addEventListener('error',function(e){var t=e.target;if(t&&(t.src||t.href)
 window.addEventListener('unhandledrejection',function(e){show('PROMISE ERROR: '+(e.reason&&e.reason.message||e.reason))});
 window.addEventListener('load',function(){setTimeout(function(){var w=document.getElementById('wallet');if(w&&/ pts$/.test(w.textContent))show('app.js did not start (wallet never updated)')},1500)})})();
 </script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 <script src="sw-register.js"></script>
 </body></html>
