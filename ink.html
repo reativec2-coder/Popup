@@ -41,13 +41,13 @@ var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getEl
 var fill=document.getElementById('fill'),bar=document.getElementById('bar'),scoreEl=document.getElementById('score');
 var startEl=document.getElementById('start'),overEl=document.getElementById('over'),finalEl=document.getElementById('final');
 var W=0,H=0,k=1,dpr=1;var overTitle=document.getElementById('ot'),gt=0,blots=[],nextBlot=0;var coinsEl=document.getElementById('coins');
-var paused=false,ball,segs,dots,ink,camX,started,over,caught,nextDot,coinsArr,coinCount,nextCoin,down=false,px=0,py=0,last=null,best=0,t0=0;
+var lastEnd=null,paused=false,ball,segs,dots,ink,camX,started,over,caught,nextDot,coinsArr,coinCount,nextCoin,down=false,px=0,py=0,last=null,best=0,t0=0;
 try{best=+localStorage.getItem('inkball-best')||0}catch(e){}
 function resize(){dpr=window.devicePixelRatio||1;W=wrap.clientWidth;H=wrap.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);k=Math.max(.8,Math.min(1.4,Math.min(W,H)/420))}
 function reset(){
   resize();
   var y=H*.62;
-  segs=[{ax:-400,ay:y,bx:170*k,by:y}];
+  segs=[{ax:-400,ay:y,bx:170*k,by:y}];lastEnd={x:170*k,y:y};
   ball={x:40*k,y:y-11*k,vx:0,vy:0,a:0,r:11*k};
   dots=[];ink=70;camX=ball.x-W*.28;started=false;over=false;caught=0;nextDot=520*k;last=null;coinsArr=[];coinCount=0;nextCoin=360*k;blots=[];nextBlot=900*k;gt=0;
   startEl.style.display='flex';overEl.style.display='none';
@@ -61,7 +61,7 @@ function addPoint(x,y){
   if(cost>ink){var f=ink/cost;x=last.x+dx*f;y=last.y+dy*f;cost=ink}
   ink-=cost;
   segs.push({ax:last.x,ay:last.y,bx:x,by:y});
-  last={x:x,y:y};
+  last={x:x,y:y};lastEnd={x:x,y:y};
 }
 function collide(s){
   var abx=s.bx-s.ax,aby=s.by-s.ay,l2=abx*abx+aby*aby;
@@ -88,6 +88,7 @@ function step(dt){
       var m=(s.by-s.ay)/(s.bx-s.ax),ly=s.ay+m*(ball.x-s.ax);
       if(ball.y+rr>ly-stick&&ball.y<ly+rr&&(best===null||ly-rr<best))best=ly-rr;
     }
+    for(var q=0;q<segs.length;q++){var sg=segs[q];for(var e2=0;e2<2;e2++){var ex=e2?sg.bx:sg.ax,ey=e2?sg.by:sg.ay,ddx=ball.x-ex;if(Math.abs(ddx)<rr){var yc=ey-Math.sqrt(rr*rr-ddx*ddx);if(ball.y+rr*.3>yc-stick&&ball.y<ey+rr*.5&&(best===null||yc<best))best=yc}}}
     ball.ground=best!==null;
     if(best!==null){ball.y=best;if(ball.vy>0)ball.vy=0}
   }
@@ -155,6 +156,8 @@ wrap.addEventListener('pointerdown',function(e){
   if(e.target.closest&&e.target.closest('button'))return;
   paused=false;if(over)return;
   pos(e);down=true;last=null;
+  var sx0=px+camX;
+  if(lastEnd&&ink>0&&sx0>lastEnd.x-10*k&&sx0-lastEnd.x<170*k){segs.push({ax:lastEnd.x,ay:lastEnd.y,bx:sx0,by:py});last={x:sx0,y:py};lastEnd={x:sx0,y:py}}
   if(!started){started=true;startEl.style.display='none'}
 });
 wrap.addEventListener('pointermove',function(e){if(down)pos(e)});
