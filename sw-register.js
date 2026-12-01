@@ -73,7 +73,7 @@
   var base=null;
   function hash(t){var h=0;for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0}return h+':'+t.length}
   function check(){
-    Promise.all(['index.html','style.css','extra.css','app.js','sw-register.js','game.html','ink.html'].map(function(f){return fetch(f,{cache:'no-store'}).then(function(r){return r.text()})})).then(function(a){var t=a.join('\n');
+    Promise.all(['index.html','style.css','extra.css','app.js','sw-register.js','game.html','ink.html','feelcraft.html','freefall.html'].map(function(f){return fetch(f,{cache:'no-store'}).then(function(r){return r.text()})})).then(function(a){var t=a.join('\n');
       var h=hash(t);
       if(base===null){base=h;return}
       if(h!==base&&!document.getElementById('updBar')){
