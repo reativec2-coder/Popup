@@ -1,6 +1,6 @@
 {
-  "name": "Popup",
-  "short_name": "Popup",
+  "name": "PlayChat",
+  "short_name": "PlayChat",
   "description": "Send popping notes to friends with coins you earn running.",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,5 +1,5 @@
 // Popup service worker: offline cache + update flow + push notifications
-const CACHE = 'popup-v11';
+const CACHE = 'popup-v15';
 const FILES = ['./', 'index.html', 'app.js', 'extra.css', 'style.css', 'sw-register.js', 'game.html', 'ink.html', 'feelcraft.html', 'freefall.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
