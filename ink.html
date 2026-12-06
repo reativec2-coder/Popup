@@ -81,7 +81,7 @@ function step(dt){
   for(var i=0;i<n;i++){
     ball.vy+=g*h;
     ball.x+=ball.vx*h;ball.y+=ball.vy*h;
-    var best=null,rr=ball.r,stick=ball.ground?8*k:0;
+    var best=null,rr=ball.r,stick=ball.ground?90*k:0;
     for(var j=0;j<segs.length;j++){
       var s=segs[j],lo=Math.min(s.ax,s.bx),hi=Math.max(s.ax,s.bx);
       if(ball.x<lo||ball.x>hi||hi===lo)continue;

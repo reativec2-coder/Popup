@@ -27,7 +27,7 @@
     if (s) return s;
     s = document.createElement('div');
     s.id = 'giftSheet'; s.hidden = true;
-    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center');
+    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;display:none');
     s.innerHTML =
       '<div style="width:100%;max-width:520px;max-height:85dvh;overflow:auto;background:var(--p-bg,#fff);color:var(--p-text,#111);border-radius:22px 22px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font:600 14px -apple-system,BlinkMacSystemFont,sans-serif">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🎁 Gifts</b><button id="gfX" type="button" aria-label="Close" style="border:0;background:transparent;font-size:22px;color:inherit">✕</button></div>' +
@@ -37,10 +37,14 @@
       '</div>';
     document.body.appendChild(s);
     s.onclick = function (e) { if (e.target === s) close(); };
-    $('gfX').onclick = close;
+    $('gfX').style.cssText += ';padding:8px 12px;cursor:pointer';
+    $('gfX').addEventListener('click', function (e) { e.stopPropagation(); close(); });
+    $('gfX').addEventListener('touchend', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
     return s;
   }
-  function close() { var s = $('giftSheet'); if (s) s.hidden = true; }
+  function hideSheet(s) { if (s) { s.hidden = true; s.style.display = 'none'; } }
+  function showSheet(s) { s.hidden = false; s.style.display = 'flex'; }
+  function close() { hideSheet($('giftSheet')); }
 
   function friend() {
     var to = (($('who') && $('who').value) || '').trim();
@@ -65,7 +69,7 @@
       b.onclick = function () { send(x, b, to); };
       g.appendChild(b);
     });
-    s.hidden = false;
+    showSheet(s);
   }
 
   function send(x, btn, to) {
@@ -82,15 +86,17 @@
     if (s) return s;
     s = document.createElement('div');
     s.id = 'profSheet'; s.hidden = true;
-    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center');
+    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;display:none');
     s.innerHTML =
       '<div style="width:100%;max-width:520px;max-height:88dvh;overflow:auto;background:var(--p-bg,#fff);color:var(--p-text,#111);border-radius:22px 22px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font:600 14px -apple-system,BlinkMacSystemFont,sans-serif">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">👤 <span id="pfName"></span></b><button id="pfX" type="button" aria-label="Close" style="border:0;background:transparent;font-size:22px;color:inherit">✕</button></div>' +
         '<div id="pfBody" style="margin-top:10px">Loading…</div>' +
       '</div>';
     document.body.appendChild(s);
-    s.onclick = function (e) { if (e.target === s) s.hidden = true; };
-    $('pfX').onclick = function () { s.hidden = true; };
+    s.onclick = function (e) { if (e.target === s) hideSheet(s); };
+    $('pfX').style.cssText += ';padding:8px 12px;cursor:pointer';
+    $('pfX').addEventListener('click', function (e) { e.stopPropagation(); hideSheet(s); });
+    $('pfX').addEventListener('touchend', function (e) { e.preventDefault(); e.stopPropagation(); hideSheet(s); });
     return s;
   }
   function one(r) { return Array.isArray(r) ? r[0] : r; }
@@ -104,7 +110,7 @@
     if (!uname) { toast('Pick a free name first'); return; }
     var s = psheet(), b = $('pfBody');
     $('pfName').textContent = uname;
-    b.textContent = 'Loading…'; s.hidden = false;
+    b.textContent = 'Loading…'; showSheet(s);
     Promise.all([
       sb('rpc/pn_gift_profile', { p_dev: DEV }),
       sb('rpc/pn_gift_board', {}),
@@ -155,12 +161,6 @@
     b.textContent = '🎁 Send a gift';
     b.onclick = open;
     f.parentNode.insertBefore(b, f.nextSibling);
-    var q = document.createElement('button');
-    q.id = 'profBtn'; q.type = 'button'; q.className = f.className;
-    q.setAttribute('style', 'width:100%;margin:6px 0 2px');
-    q.textContent = '👤 My profile & gift score';
-    q.onclick = profile;
-    b.parentNode.insertBefore(q, b.nextSibling);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
