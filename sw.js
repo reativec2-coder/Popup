@@ -1,5 +1,5 @@
 // Popup service worker: offline cache + update flow + push notifications
-const CACHE = 'popup-v19';
+const CACHE = 'popup-v22';
 const FILES = ['./', 'index.html', 'app.js', 'extra.css', 'style.css', 'sw-register.js', 'game.html', 'ink.html', 'feelcraft.html', 'freefall.html', 'rustflow.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -20,7 +20,9 @@ self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skip
 // Network first (so updates arrive), cache as backup when offline
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  const u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.searchParams.has('_')) return; // update checks go straight to the network and are not cached
   e.respondWith(
     fetch(r, { cache: 'no-cache' }).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }

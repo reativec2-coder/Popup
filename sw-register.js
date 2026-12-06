@@ -1,9 +1,9 @@
 (function(){
   if(!('serviceWorker' in navigator)||location.protocol.indexOf('http')!==0)return;
-  var reloading=false;
+  var reloading=false,hadCtl=!!navigator.serviceWorker.controller;
   // When the new worker takes over, load the new version of the app.
   navigator.serviceWorker.addEventListener('controllerchange',function(){
-    if(reloading)return;reloading=true;location.reload();
+    if(reloading||!hadCtl){hadCtl=true;return}reloading=true;location.reload();
   });
   function banner(worker){
     if(document.getElementById('updBar'))return;
@@ -67,27 +67,44 @@
   }
 })();
 ;
-// Auto-detect a newly uploaded index.html (no version number to bump)
+// Auto-detect newly uploaded files (no version number to bump)
 (function(){
   if(location.protocol.indexOf('http')!==0)return;
-  var base=null;
+  var FILES=['index.html','style.css','extra.css','app.js','sw-register.js','game.html','ink.html','feelcraft.html','freefall.html','rustflow.html'];
+  var base=null,busy=false,last=0;
   function hash(t){var h=0;for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0}return h+':'+t.length}
-  function check(){
-    Promise.all(['index.html','style.css','extra.css','app.js','sw-register.js','game.html','ink.html','feelcraft.html','freefall.html','rustflow.html'].map(function(f){return fetch(f,{cache:'no-store'}).then(function(r){return r.text()})})).then(function(a){var t=a.join('\n');
-      var h=hash(t);
-      if(base===null){base=h;return}
-      if(h!==base&&!document.getElementById('updBar')){
-        var b=document.createElement('div');b.id='updBar';
-        b.setAttribute('style','position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#ff7a00;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)');
-        b.innerHTML='<span style="flex:1">\uD83C\uDF89 New version available</span><button style="border:0;border-radius:10px;padding:8px 14px;font:700 14px inherit;background:#fff;color:#ff7a00">Update</button>';
-        b.querySelector('button').onclick=function(){location.reload()};
-        document.body.appendChild(b);
-      }
-    }).catch(function(){});
+  // A unique ?_= makes the host/CDN serve the newest file, not a copy it cached for a few minutes
+  function get(f){return fetch(f+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'#'+r.status}).catch(function(){return null})}
+  function bar(){
+    if(document.getElementById('updBar'))return;
+    var b=document.createElement('div');b.id='updBar';
+    b.setAttribute('style','position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#ff7a00;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)');
+    b.innerHTML='<span style="flex:1">\uD83C\uDF89 New version available</span><button style="border:0;border-radius:10px;padding:8px 14px;font:700 14px inherit;background:#fff;color:#ff7a00">Update</button>';
+    b.querySelector('button').onclick=function(){
+      b.querySelector('span').textContent='Updating\u2026';
+      // refresh the offline copies first so the new version is also what works offline
+      Promise.all(FILES.map(function(f){return fetch(f,{cache:'reload'}).catch(function(){})})).then(function(){location.reload()},function(){location.reload()});
+    };
+    document.body.appendChild(b);
   }
-  window.addEventListener('load',function(){setTimeout(check,1500)});
+  function check(force){
+    var n=Date.now();
+    if(busy||(!force&&n-last<15000))return;
+    busy=true;last=n;
+    Promise.all(FILES.map(get)).then(function(a){
+      busy=false;
+      if(a.indexOf(null)>-1){if(base===null)setTimeout(function(){check(true)},4000);return}  // network trouble: never guess
+      var h=hash(a.join('\n'));
+      if(base===null){base=h;return}
+      if(h!==base)bar();
+    });
+  }
+  window.addEventListener('load',function(){setTimeout(function(){check(true)},800)});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
-  setInterval(check,10*60*1000);
+  window.addEventListener('focus',function(){check()});
+  window.addEventListener('pageshow',function(){check()});
+  window.addEventListener('online',function(){check(true)});
+  setInterval(function(){if(!document.hidden)check()},3*60*1000);
 })();
 
 // Always-visible "Install" button (stays after the top bar is dismissed)
