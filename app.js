@@ -6,7 +6,7 @@ var ST={pop:['🎈','Pop',15],poke:['👉','Poke',24],secret:['🤫','Secret',30
 var stats={},HITS=[];
 try{pts=parseInt(localStorage.getItem('stride-wallet')||'0',10)||0}catch(e){}
 function save(){try{localStorage.setItem('stride-wallet',String(pts))}catch(e){}}
-function wal(b){$('wallet').textContent=pts+' 🪙';if(b){$('wallet').classList.add('bump');setTimeout(function(){$('wallet').classList.remove('bump')},200)}save()}
+function wal(b){$('wallet').textContent=pts+' 🪙';if(b){$('wallet').classList.add('bump');setTimeout(function(){$('wallet').classList.remove('bump')},200)}save();if(window.WL)WL.dirty()}
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 function confetti(x,y,n){n=n||60;var c=['#f5b82e','#e63946','#2fc58a','#4aa3ff','#ffffff','#ff8a3d'];for(var i=0;i<n;i++){var d=document.createElement('div'),s=6+Math.random()*8;d.className='conf';d.style.cssText='left:'+x+'px;top:'+y+'px;width:'+s+'px;height:'+(i%3?s:s*.5)+'px;border-radius:'+(i%2?'50%':'2px')+';background:'+c[i%6]+';animation-duration:'+(1.1+Math.random()*.8)+'s';var a=Math.random()*6.28,r=120+Math.random()*260;d.style.setProperty('--x',Math.cos(a)*r+'px');d.style.setProperty('--y',(Math.sin(a)*r+120)+'px');document.body.appendChild(d);setTimeout(function(q){q.remove()},2000,d)}}
 function tab(n){['1','2','3'].forEach(function(k){var v=$('v'+k),t=$('t'+k);if(v)v.classList.toggle('on',k==n);if(t)t.classList.toggle('on',k==n)});if(n==3){pauseGame();var fc=$('fc');if(fc&&!fc.getAttribute('src'))fc.src='feelcraft.html'}if(n==2){pauseGame();if(!uname)sub('write');else if(!tab.k){tab.k=1;curTh=null;sub('inbox')}else renderAll()}}
@@ -233,14 +233,14 @@ function sendBody(o){var to=($('who').value||'').trim()||'Everyone',col=hue,btn=
  var every=to.toLowerCase()==='everyone',R=every?contactList():[to];
  if(!R.length){toast('No chats yet. Pick a friend in \u201CTo\u201D first');return}
  var tot=c*R.length;if(pts<tot){toast('Need '+tot+' coins to send to '+R.length+' chats');return}
- pts-=tot;wal(true);toGame({t:'set',v:pts});btn.disabled=true;
+ pts-=tot;if(window.WL)WL.mark(-tot);wal(true);toGame({t:'set',v:pts});btn.disabled=true;
  var ok=0,fail=0,err='',last='';
  var jobs=R.map(function(r){return sb('rpc/pn_send',{p_from:uname,p_dev:DEV,p_to:r,p_body:t,p_style:o.sty,p_coins:c,p_col:col}).then(function(id){ok++;last=r;ingest({id:id,from_name:uname,to_name:r,body:t,style:o.sty,coins:c,col:col},{mine:true})}).catch(function(e){fail++;err=String(e&&e.message||'')})});
  Promise.all(jobs).then(function(){
-  if(fail){pts+=c*fail;wal(true);toGame({t:'set',v:pts})}
+  if(fail){pts+=c*fail;if(window.WL)WL.mark(c*fail);wal(true);toGame({t:'set',v:pts})}
   if(ok){o.done();replyTo=null;rbar();renderAll();var k=every?'':stkTick(last);toast(every?'Sent to '+ok+' chat'+(ok>1?'s':'')+(fail?' · '+fail+' failed':'')+' \u00B7 \u2212'+c*ok+' coins':'Sent \u00B7 \u2212'+c+' coins'+(k?' \u00B7 '+k:''));bump()}
-  else toast(err.indexOf('no such person')>=0?'No one has that name yet':err.indexOf('slow down')>=0?'Slow down a little, then try again':sendErr(err));
-  btn.disabled=false})}
+  else toast(err.indexOf('no such person')>=0?'No one has that name yet':err.indexOf('slow down')>=0?'Slow down a little, then try again':err.indexOf('not enough coins')>=0?(window.WL&&WL.pull(),'Not enough coins. Run to earn more'):sendErr(err));
+  btn.disabled=false;if(window.WL)setTimeout(WL.pull,400)})}
 $('send').onclick=function(){
  if(!uname){toast('Pick a free name first');$('nm').focus();return}
  var t=$('txt').value.trim();if(!t){toast('Type a note in step 2 first, or tap 🕒 Time');return}
@@ -457,9 +457,9 @@ setInterval(function(){var n=Date.now(),ch=0;msgs.forEach(function(m){if((m.ex&&
 function sendReact(m,e){if(!uname){toast('Pick a free name first');return}
  var to=m.mine?(m.to&&m.to!=='Everyone'&&m.to!=='You'?m.to:'Everyone'):(m.dm?m.from:'Everyone');
  if(pts<1){toast('Need 1 coin to react. Run to earn more');return}
- var body='[[x:'+m.id+':'+e+']]';pts-=1;wal(true);toGame({t:'set',v:pts});addReact({id:m.id,e:e},uname);feed();
+ var body='[[x:'+m.id+':'+e+']]';pts-=1;if(window.WL)WL.mark(-1);wal(true);toGame({t:'set',v:pts});addReact({id:m.id,e:e},uname);feed();
  sb('rpc/pn_send',{p_from:uname,p_dev:DEV,p_to:to,p_body:body,p_style:'pop',p_coins:1,p_col:hue}).then(function(id){ingest({id:id,from_name:uname,to_name:to,body:body,style:'pop',coins:1,col:hue},{mine:true});toast('Reacted '+e+' · −1 coin')})
- .catch(function(){pts+=1;wal(true);toGame({t:'set',v:pts});rmReact(m.id,e,uname);feed();toast('Could not send the reaction')})}
+ .catch(function(){pts+=1;if(window.WL)WL.mark(1);wal(true);toGame({t:'set',v:pts});rmReact(m.id,e,uname);feed();toast('Could not send the reaction')})}
 var xp=document.createElement('div');xp.id='xrpick';xp.hidden=true;document.body.appendChild(xp);
 function xEmo(s){s=String(s||'');var seg=null;try{seg=new Intl.Segmenter(undefined,{granularity:'grapheme'})}catch(er){}
  var arr=seg?Array.from(seg.segment(s),function(x){return x.segment}):(s.match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/gu)||[]);
