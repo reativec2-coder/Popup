@@ -730,10 +730,10 @@ function hit(k,el,ev){
 function flush(k){var n=Math.min(PEND[k]||0,99);if(!n||FL[k])return;FL[k]=1;PEND[k]-=n;
  var body='[[h:'+n+']]';
  sb('rpc/pn_send',{p_from:uname,p_dev:DEV,p_to:k,p_body:body,p_style:'pop',p_coins:HC,p_col:hue}).then(function(id){
-  FL[k]=0;FAIL[k]=0;ingest({id:id,from_name:uname,to_name:k,body:body,style:'pop',coins:HC,col:hue},{mine:true});
+  FL[k]=0;FAIL[k]=0;ingest({id:id,from_name:uname,to_name:k,body:body,style:'pop',coins:HC,col:hue},{mine:true});if(HC>0){pts=Math.max(0,pts-HC);if(window.WL)WL.mark(-HC);wal(true);toGame({t:'set',v:pts})}
   if(PEND[k])flush(k);else if(!holding){try{stkUi()}catch(e){}renderAll()}
  }).catch(function(err){FL[k]=0;
-  if(HC===0&&/coin/i.test(String(err&&err.message||err))){HC=1;try{localStorage.setItem('pn_hc','1')}catch(e){}PEND[k]+=n;flush(k);return}
+  if(HC===0&&/coin|cost/i.test(String(err&&err.message||err))){HC=1;try{localStorage.setItem('pn_hc','1')}catch(e){}PEND[k]+=n;flush(k);return}
   FAIL[k]=(FAIL[k]||0)+1;
   if(FAIL[k]>=3){PEND[k]=0;FAIL[k]=0;toast(sendErr(err));hUi();return}
   PEND[k]+=n;setTimeout(function(){flush(k)},4000)})}
