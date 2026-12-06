@@ -1,6 +1,7 @@
 /* PlayChat steps -> coins. Loaded after app.js (uses its globals: $, pts, wal, toast, toGame, sb, uname, DEV, confetti).
    Works only inside the Capacitor Android app. On the plain web page it does nothing. */
 (function () {
+  var $ = window.$ || function (id) { return document.getElementById(id); };
   var HC = null, busy = false, last = 0, today = { steps: 0, counted: 0, cap: 10000, coins: 0 };
 
   function native() {

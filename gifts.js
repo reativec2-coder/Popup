@@ -2,6 +2,7 @@
    A gift is a normal note, so the SERVER charges the coins (pn_send) and no SQL change is needed.
    Edit the GIFTS list below to change names, prices or rarity. */
 (function () {
+  var $ = window.$ || function (id) { return document.getElementById(id); };
   var TIERS = {
     rare:      { n: 'Rare',      c: '#3b82f6' },
     epic:      { n: 'Epic',      c: '#a855f7' },
