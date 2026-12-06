@@ -1,6 +1,6 @@
 // Popup service worker: offline cache + update flow + push notifications
-const CACHE = 'popup-v30';
-const FILES = ['./', 'index.html', 'app.js', 'wallet.js', 'streak.js', 'gifts.js', 'extra.css', 'style.css', 'sw-register.js', 'game.html', 'ink.html', 'feelcraft.html', 'freefall.html', 'rustflow.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const CACHE = 'popup-v33';
+const FILES = ['./', 'index.html', 'app.js', 'wallet.js', 'streak.js', 'profile.js', 'gifts.js', 'extra.css', 'style.css', 'sw-register.js', 'game.html', 'ink.html', 'feelcraft.html', 'freefall.html', 'rustflow.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))));
