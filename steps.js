@@ -8,7 +8,11 @@
   }
   function plugin() {
     if (HC) return HC;
-    try { HC = window.Capacitor.Plugins.Health || null; } catch (e) {}
+    try {
+      var C = window.Capacitor, P = C.Plugins || {};
+      // the Health Connect plugin is registered as "HealthPlugin" in most versions
+      HC = P.HealthPlugin || P.Health || (C.registerPlugin ? C.registerPlugin('HealthPlugin') : null) || null;
+    } catch (e) {}
     return HC;
   }
 
@@ -21,7 +25,7 @@
     c.setAttribute('style', 'margin:10px 0;padding:12px 14px;border-radius:16px;background:var(--p-card,rgba(0,0,0,.06));color:var(--p-text,inherit);font:600 14px -apple-system,BlinkMacSystemFont,sans-serif');
     c.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
-        '<b>👟 <span id="stN">0</span> steps today</b>' +
+        '<b>👟 <span id="stN">0</span> steps today = <span id="stC">0</span> 🪙</b>' +
         '<button id="stBtn" type="button" style="border:0;border-radius:999px;padding:8px 14px;font:800 13px inherit;background:var(--p-accent,#f60);color:#fff">Sync steps</button>' +
       '</div>' +
       '<div style="height:8px;border-radius:99px;background:rgba(128,128,128,.25);margin:10px 0 6px;overflow:hidden"><i id="stBar" style="display:block;height:100%;width:0;background:var(--p-accent2,#2fc58a);transition:width .4s"></i></div>' +
@@ -34,6 +38,7 @@
   function paint(msg) {
     card();
     $('stN').textContent = today.steps.toLocaleString();
+    var cn = $('stC'); if (cn) cn.textContent = Math.min(today.steps, today.cap) / 200 | 0;
     $('stBar').style.width = Math.min(100, today.counted / today.cap * 100) + '%';
     if (msg) $('stMsg').textContent = msg;
   }
@@ -41,7 +46,7 @@
   /* ---------- Health Connect ---------- */
   function ensure() {
     var P = plugin();
-    if (!P) return Promise.reject(new Error('plugin-missing'));
+    if (!P || !P.isHealthAvailable) return Promise.reject(new Error('plugin-missing'));
     return P.isHealthAvailable().then(function (r) {
       if (!r || !r.available) { try { P.showHealthConnectInPlayStore(); } catch (e) {} throw new Error('hc-missing'); }
       return P.requestHealthPermissions({ permissions: ['READ_STEPS'] });
@@ -76,7 +81,7 @@
       today.counted = r.counted | 0; today.cap = r.cap | 0 || 10000; today.coins = r.coins_today | 0;
       var add = r.coins_added | 0;
       if (add > 0) {
-        if (window.WL) WL.pull();                 // server already paid the wallet; show the new balance
+        if (window.WL) { WL.pull(); setTimeout(WL.pull, 2500); }  // server already paid the wallet; show the new balance (retry in case a pull was busy)
         else { pts += add; wal(true); toGame({ t: 'set', v: pts }); }
         toast('👟 +' + add + ' 🪙 from your steps');
         try { confetti(innerWidth / 2, innerHeight / 3, 50); } catch (e) {}
@@ -91,14 +96,14 @@
       else if (m === 'wallet-not-ready') t = 'Coin wallet is not ready yet. Try again in a moment.';
       else if (m === 'plugin-missing') t = 'Health plugin not found in this build.';
       else if (m.indexOf('pn_steps_sync') >= 0 || m.indexOf('404') >= 0) t = 'Server is not set up for steps yet.';
-      else t = 'Could not sync steps. Try again.';
+      else t = 'Could not sync steps: ' + m.slice(0, 120);
       paint(t);
       if (manual) toast(t);
     }).then(function () { busy = false; if ($('stBtn')) $('stBtn').disabled = false; });
   }
 
   function start() {
-    if (!native()) return;
+    if (!native()) { card(); paint('Steps only count inside the Android app.'); return; }
     card(); paint();
     setTimeout(function () { sync(false); }, 2500);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(false); });

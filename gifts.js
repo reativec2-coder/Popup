@@ -1,0 +1,167 @@
+/* PlayChat health gifts. Loaded after wallet.js / steps.js (uses app.js globals: $, pts, uname, DEV, toast, esc, sb, ST, sendBody).
+   A gift is a normal note, so the SERVER charges the coins (pn_send) and no SQL change is needed.
+   Edit the GIFTS list below to change names, prices or rarity. */
+(function () {
+  var TIERS = {
+    rare:      { n: 'Rare',      c: '#3b82f6' },
+    epic:      { n: 'Epic',      c: '#a855f7' },
+    legendary: { n: 'Legendary', c: '#f59e0b' },
+    mythic:    { n: 'Mythic',    c: '#ef4444' }
+  };
+  var GIFTS = [
+    { id: 'apple',  e: '🍎', n: 'Golden Apple',      t: 'rare',      p: 120,  sty: 'sun' },
+    { id: 'water',  e: '💧', n: 'Pure Water',        t: 'rare',      p: 150,  sty: 'bubble' },
+    { id: 'shoes',  e: '👟', n: 'Lightning Shoes',   t: 'epic',      p: 400,  sty: 'fire' },
+    { id: 'zen',    e: '🧘', n: 'Zen Calm',          t: 'epic',      p: 500,  sty: 'moon' },
+    { id: 'heart',  e: '🫀', n: 'Heart of Gold',     t: 'legendary', p: 1200, sty: 'love' },
+    { id: 'medal',  e: '🏅', n: 'Marathon Medal',    t: 'legendary', p: 1500, sty: 'trophy' },
+    { id: 'muscle', e: '💪', n: 'Iron Strength',     t: 'mythic',    p: 3000, sty: 'royal' },
+    { id: 'youth',  e: '⛲', n: 'Fountain of Youth', t: 'mythic',    p: 4000, sty: 'nova' }
+  ];
+
+  function pts4(p) { return p >= 3000 ? 25 : p >= 1200 ? 10 : p >= 400 ? 3 : 1; }  // same as gifts.sql
+
+  function sheet() {
+    var s = $('giftSheet');
+    if (s) return s;
+    s = document.createElement('div');
+    s.id = 'giftSheet'; s.hidden = true;
+    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center');
+    s.innerHTML =
+      '<div style="width:100%;max-width:520px;max-height:85dvh;overflow:auto;background:var(--p-bg,#fff);color:var(--p-text,#111);border-radius:22px 22px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font:600 14px -apple-system,BlinkMacSystemFont,sans-serif">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🎁 Health gifts</b><button id="gfX" type="button" aria-label="Close" style="border:0;background:transparent;font-size:22px;color:inherit">✕</button></div>' +
+        '<div id="gfTo" style="margin:6px 0 10px;opacity:.8"></div>' +
+        '<div id="gfGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>' +
+        '<div style="margin-top:12px;font-size:12px;opacity:.7">Gifts cost coins from your wallet. Walk, stay healthy and save up for the Mythic ones.</div>' +
+      '</div>';
+    document.body.appendChild(s);
+    s.onclick = function (e) { if (e.target === s) close(); };
+    $('gfX').onclick = close;
+    return s;
+  }
+  function close() { var s = $('giftSheet'); if (s) s.hidden = true; }
+
+  function friend() {
+    var to = (($('who') && $('who').value) || '').trim();
+    return (!to || to.toLowerCase() === 'everyone') ? '' : to;
+  }
+
+  function open() {
+    if (!uname) { toast('Pick a free name first'); return; }
+    var to = friend();
+    if (!to) { toast('Pick a friend in “To” first'); return; }
+    var s = sheet(), g = $('gfGrid');
+    $('gfTo').textContent = 'Send to ' + to + ' · you have ' + pts + ' 🪙';
+    g.innerHTML = '';
+    GIFTS.forEach(function (x) {
+      var T = TIERS[x.t], can = pts >= x.p;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('style', 'border:3px solid ' + T.c + ';border-radius:16px;padding:12px 8px;background:transparent;color:inherit;font:inherit;text-align:center;opacity:' + (can ? 1 : .45));
+      b.innerHTML = '<div style="font-size:34px;line-height:1.2">' + x.e + '</div><div style="font-weight:800">' + x.n + '</div>' +
+        '<div style="font-size:11px;font-weight:800;color:' + T.c + ';text-transform:uppercase;letter-spacing:.5px">' + T.n + '</div>' +
+        '<div style="margin-top:2px">' + x.p + ' 🪙 · +' + pts4(x.p) + ' score</div>';
+      b.onclick = function () { send(x, b, to); };
+      g.appendChild(b);
+    });
+    s.hidden = false;
+  }
+
+  function send(x, btn, to) {
+    if (pts < x.p) { toast('Need ' + x.p + ' coins for ' + x.n + '. Keep walking and playing'); return; }
+    var T = TIERS[x.t];
+    var body = '🎁 ' + x.e + ' ' + x.n + ' · ' + T.n + ' health gift';
+    sendBody({ body: body, c: x.p, sty: ST[x.sty] ? x.sty : 'gift', btn: btn, done: close });
+  }
+
+
+  /* ---------- profile: coins spent, gifts, score ---------- */
+  function psheet() {
+    var s = $('profSheet');
+    if (s) return s;
+    s = document.createElement('div');
+    s.id = 'profSheet'; s.hidden = true;
+    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center');
+    s.innerHTML =
+      '<div style="width:100%;max-width:520px;max-height:88dvh;overflow:auto;background:var(--p-bg,#fff);color:var(--p-text,#111);border-radius:22px 22px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font:600 14px -apple-system,BlinkMacSystemFont,sans-serif">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">👤 <span id="pfName"></span></b><button id="pfX" type="button" aria-label="Close" style="border:0;background:transparent;font-size:22px;color:inherit">✕</button></div>' +
+        '<div id="pfBody" style="margin-top:10px">Loading…</div>' +
+      '</div>';
+    document.body.appendChild(s);
+    s.onclick = function (e) { if (e.target === s) s.hidden = true; };
+    $('pfX').onclick = function () { s.hidden = true; };
+    return s;
+  }
+  function one(r) { return Array.isArray(r) ? r[0] : r; }
+  function box(label, val, color) {
+    return '<div style="border-radius:14px;padding:10px;background:rgba(128,128,128,.14)"><div style="font-size:11px;opacity:.7;font-weight:700">' + label + '</div><div style="font-size:20px;font-weight:800;' + (color ? 'color:' + color : '') + '">' + val + '</div></div>';
+  }
+  function n(v) { return (v | 0).toLocaleString(); }
+  function fixDate(t) { try { return new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
+
+  function profile() {
+    if (!uname) { toast('Pick a free name first'); return; }
+    var s = psheet(), b = $('pfBody');
+    $('pfName').textContent = uname;
+    b.textContent = 'Loading…'; s.hidden = false;
+    Promise.all([
+      sb('rpc/pn_gift_profile', { p_dev: DEV }),
+      sb('rpc/pn_gift_board', {}),
+      sb('rpc/pn_gift_log', { p_dev: DEV })
+    ]).then(function (a) {
+      var p = one(a[0]) || {}, board = a[1] || [], log = a[2] || [];
+      var h =
+        '<div style="text-align:center;margin:4px 0 12px"><div style="font-size:12px;opacity:.7;font-weight:700">GIFT SCORE</div>' +
+        '<div style="font-size:44px;font-weight:900;line-height:1.1;color:#f59e0b">🏆 ' + n(p.r_score) + '</div>' +
+        '<div style="opacity:.8">' + (p.r_gifts_recv ? 'Rank #' + n(p.r_rank) + ' · ' + n(p.r_gifts_recv) + ' gift' + (p.r_gifts_recv == 1 ? '' : 's') + ' received' : 'No gifts received yet') + '</div></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+          box('Wallet', n(p.r_balance) + ' 🪙') +
+          box('Total spent', n(p.r_spent_total) + ' 🪙') +
+          box('Spent on gifts', n(p.r_spent_gifts) + ' 🪙', '#a855f7') +
+          box('Spent on notes', n(p.r_spent_notes) + ' 🪙') +
+          box('Gifts sent', n(p.r_gifts_sent) + ' 🎁') +
+          box('Gifts received', n(p.r_gifts_recv) + ' 🎁') +
+          box('Earned playing', n(p.r_earned_play) + ' 🪙') +
+          box('Earned walking', n(p.r_earned_steps) + ' 👟', '#2fc58a') +
+        '</div>';
+      h += '<b style="display:block;margin:16px 0 6px">🏆 Top gift receivers</b>';
+      if (!board.length) h += '<div style="opacity:.7">No gifts sent yet. Be the first!</div>';
+      board.forEach(function (r, i) {
+        var me = String(r.r_name).toLowerCase() === String(uname).toLowerCase();
+        h += '<div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;' + (me ? 'background:rgba(245,158,11,.18)' : '') + '"><span>' + (i + 1) + '. ' + esc(r.r_name) + '</span><span>' + n(r.r_score) + ' pts · ' + n(r.r_gifts) + ' 🎁</span></div>';
+      });
+      h += '<b style="display:block;margin:16px 0 6px">Recent gifts</b>';
+      if (!log.length) h += '<div style="opacity:.7">Nothing yet.</div>';
+      log.forEach(function (r) {
+        var sent = r.r_dir === 'sent';
+        h += '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 10px"><span>' + (sent ? '➡️ to ' : '⬅️ from ') + esc(r.r_other) + '<br><small style="opacity:.75">' + esc(String(r.r_body).replace(/^🎁 /, '')) + '</small></span><span style="text-align:right;white-space:nowrap">' + (sent ? '−' : '+') + n(r.r_coins) + ' 🪙<br><small style="opacity:.7">' + fixDate(r.r_at) + '</small></span></div>';
+      });
+      b.innerHTML = h;
+    }).catch(function (e) {
+      var m = String(e && e.message || e);
+      b.textContent = (m.indexOf('pn_gift') >= 0 || m.indexOf('404') >= 0)
+        ? 'Server is not set up for gift profiles yet. Run gifts.sql in Supabase.'
+        : 'Could not load your profile. Try again.';
+    });
+  }
+
+  function addButton() {
+    if ($('giftBtn')) return;
+    var f = $('findf');
+    if (!f) return;
+    var b = document.createElement('button');
+    b.id = 'giftBtn'; b.type = 'button'; b.className = f.className;
+    b.setAttribute('style', 'width:100%;margin:6px 0 2px');
+    b.textContent = '🎁 Send a health gift';
+    b.onclick = open;
+    f.parentNode.insertBefore(b, f.nextSibling);
+    var q = document.createElement('button');
+    q.id = 'profBtn'; q.type = 'button'; q.className = f.className;
+    q.setAttribute('style', 'width:100%;margin:6px 0 2px');
+    q.textContent = '👤 My profile & gift score';
+    q.onclick = profile;
+    b.parentNode.insertBefore(q, b.nextSibling);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
+})();
