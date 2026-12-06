@@ -67,13 +67,21 @@
     });
   }
 
+  /* toast that works even if app.js keeps its own toast() private */
+  function notify(m) {
+    try { paint(m); } catch (e) {}
+    try { if (typeof toast === 'function') { toast(m); return; } } catch (e) {}
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = m; t.classList.add('show'); t.style.opacity = 1;
+    clearTimeout(notify._t);
+    notify._t = setTimeout(function () { t.classList.remove('show'); t.style.opacity = ''; }, 2600);
+  }
+
   /* ---------- sync with server ---------- */
   function sync(manual) {
     if (!native()) {
-      if (manual) {
-        var m = 'Steps only sync inside the Android app (Health Connect). This web page can\u2019t read steps.';
-        try { toast(m); } catch (e) { alert(m); }
-      }
+      if (manual) notify('Steps only sync inside the Android app (Health Connect). This web page can\u2019t read steps.');
       return;
     }
     if (busy) return;
