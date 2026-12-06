@@ -14,12 +14,15 @@
     return '<button id="' + id + '" type="button" style="width:100%;margin-top:8px;padding:12px;border:2px dashed rgba(128,128,128,.5);border-radius:14px;background:transparent;color:inherit;font:700 14px inherit;cursor:pointer">' + text + '</button>';
   }
 
+  function shut() { var s = $('myProfile'); if (s) { s.hidden = true; s.style.display = 'none'; } }
+  function show(s) { s.hidden = false; s.style.display = 'flex'; }
+
   function sheet() {
     var s = $('myProfile');
     if (s) return s;
     s = document.createElement('div');
     s.id = 'myProfile'; s.hidden = true;
-    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center');
+    s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;display:none');
     s.innerHTML =
       '<div style="width:100%;max-width:520px;max-height:88dvh;overflow:auto;background:var(--p-bg,#fff);color:var(--p-text,#111);border-radius:22px 22px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font:600 14px -apple-system,BlinkMacSystemFont,sans-serif">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">\uD83D\uDC64 Profile</b>' +
@@ -27,8 +30,11 @@
         '<div id="mpBody" style="margin-top:10px"></div>' +
       '</div>';
     document.body.appendChild(s);
-    s.onclick = function (e) { if (e.target === s) s.hidden = true; };
-    $('mpX').onclick = function () { s.hidden = true; };
+    s.onclick = function (e) { if (e.target === s) shut(); };
+    var x = $('mpX');
+    x.style.cssText += ';padding:8px 12px;cursor:pointer;position:relative;z-index:1';
+    x.addEventListener('click', function (e) { e.stopPropagation(); shut(); });
+    x.addEventListener('touchend', function (e) { e.preventDefault(); e.stopPropagation(); shut(); });
     return s;
   }
 
@@ -80,10 +86,10 @@
       btn('mpName', '\u270F\uFE0F Change name') +
       (window.PCGifts ? btn('mpGift', '\uD83C\uDF81 Gift score & board') : '');
     var cn = $('mpName');
-    if (cn) cn.onclick = function () { s.hidden = true; var b = $('pcomp'); if (b) b.click(); };
+    if (cn) cn.onclick = function () { shut(); var b = $('pcomp'); if (b) b.click(); };
     var cg = $('mpGift');
-    if (cg) cg.onclick = function () { s.hidden = true; try { window.PCGifts.profile(); } catch (e) {} };
-    s.hidden = false;
+    if (cg) cg.onclick = function () { shut(); try { window.PCGifts.profile(); } catch (e) {} };
+    show(s);
     if (name) loadNumbers(name, true, $('mpNums'));
   }
 
@@ -92,13 +98,13 @@
     body.innerHTML = head(name, '') + '<div id="mpNums"></div>' + btn('mpMsg', '\u270D\uFE0F Write to ' + esc(name));
     var w = $('mpMsg');
     if (w) w.onclick = function () {
-      s.hidden = true;
+      shut();
       try { window.addWho(name); } catch (e) {}
       try { $('who').value = name; } catch (e) {}
       try { window.tab(2); window.sub('write'); } catch (e) {}
       try { $('txt').focus(); } catch (e) {}
     };
-    s.hidden = false;
+    show(s);
     loadNumbers(name, false, $('mpNums'));
   }
 
