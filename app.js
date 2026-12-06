@@ -25,10 +25,10 @@ function clearAuth(){AUTH=null;try{localStorage.removeItem('pn_auth')}catch(e){}
 (function(){var h=location.hash;if(h.indexOf('access_token=')>=0){var q={};h.slice(1).split('&').forEach(function(x){var i=x.indexOf('=');q[x.slice(0,i)]=decodeURIComponent(x.slice(i+1))});if(q.access_token)setAuth(q.access_token,q.refresh_token,q.expires_in);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
 function tok(){if(!AUTH)return Promise.resolve(KEY);if(AUTH.exp>Date.now()+60000)return Promise.resolve(AUTH.at);
  return fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:AUTH.rt})}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(j){setAuth(j.access_token,j.refresh_token,j.expires_in);return AUTH.at}).catch(function(e){if(e===400||e===401){clearAuth();gUi()}return KEY})}
-function sendErr(e){e=String(e||'');var m=e;try{var j=JSON.parse(e);m=j.message||j.msg||j.error_description||j.hint||e}catch(x){}
+function sendErr(e){e=String(e||'').replace(/^\s*Error:\s*/,'');var m=e;try{var j=JSON.parse(e);m=j.message||j.msg||j.error_description||j.hint||e}catch(x){}
  if(/failed to fetch|networkerror|load failed|network request failed/i.test(m))return 'Could not reach the server. Check your internet and try again';
  if(/jwt|expired|unauthor|not authenticated|permission denied/i.test(m))return 'Your sign-in expired. Sign out and sign in again';
- m=m.replace(/\s+/g,' ').slice(0,90);return m?'Could not send: '+m:'Could not send. Please try again'}
+ m=m.replace(/\s+/g,' ').slice(0,160);return m?'Could not send: '+m:'Could not send. Please try again'}
 function sb(path,body){return tok().then(function(t){return fetch(SB+'/rest/v1/'+path,{method:body?'POST':'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||('http '+r.status))});return r.json()})}
 function nmStatus(t,ok){var e=$('nmst');e.textContent=t;e.style.color='';e.className='hint '+(ok?'nmok':'nmbad');var g=$('gnst');if(g){g.textContent=t;g.className=ok?'nmok':'nmbad'}var b=$('gstart');if(b)b.disabled=!(ok&&t.charAt(0)==='\u2714')}
 function noName(){if(editNm&&oldNm){uname=oldNm;try{localStorage.setItem('pn_name',oldNm)}catch(e){}clearTimeout(hideT);profUi();return}uname='';try{localStorage.removeItem('pn_name')}catch(e){}clearTimeout(hideT);profUi()}
