@@ -69,7 +69,14 @@
 
   /* ---------- sync with server ---------- */
   function sync(manual) {
-    if (!native() || busy) return;
+    if (!native()) {
+      if (manual) {
+        var m = 'Steps only sync inside the Android app (Health Connect). This web page can\u2019t read steps.';
+        try { toast(m); } catch (e) { alert(m); }
+      }
+      return;
+    }
+    if (busy) return;
     if (!uname) { if (manual) toast('Pick a free name first'); return; }
     if (!manual && Date.now() - last < 60000) return;
     busy = true; last = Date.now();
