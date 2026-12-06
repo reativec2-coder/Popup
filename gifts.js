@@ -1,4 +1,4 @@
-/* PlayChat health gifts. Loaded after wallet.js / steps.js (uses app.js globals: $, pts, uname, DEV, toast, esc, sb, ST, sendBody).
+/* PlayChat gifts. Loaded after wallet.js (uses app.js globals: $, pts, uname, DEV, toast, esc, sb, ST, sendBody).
    A gift is a normal note, so the SERVER charges the coins (pn_send) and no SQL change is needed.
    Edit the GIFTS list below to change names, prices or rarity. */
 (function () {
@@ -11,13 +11,13 @@
   };
   var GIFTS = [
     { id: 'apple',  e: '🍎', n: 'Golden Apple',      t: 'rare',      p: 120,  sty: 'sun' },
-    { id: 'water',  e: '💧', n: 'Pure Water',        t: 'rare',      p: 150,  sty: 'bubble' },
+    { id: 'water',  e: '💧', n: 'Magic Droplet',     t: 'rare',      p: 150,  sty: 'bubble' },
     { id: 'shoes',  e: '👟', n: 'Lightning Shoes',   t: 'epic',      p: 400,  sty: 'fire' },
-    { id: 'zen',    e: '🧘', n: 'Zen Calm',          t: 'epic',      p: 500,  sty: 'moon' },
-    { id: 'heart',  e: '🫀', n: 'Heart of Gold',     t: 'legendary', p: 1200, sty: 'love' },
-    { id: 'medal',  e: '🏅', n: 'Marathon Medal',    t: 'legendary', p: 1500, sty: 'trophy' },
-    { id: 'muscle', e: '💪', n: 'Iron Strength',     t: 'mythic',    p: 3000, sty: 'royal' },
-    { id: 'youth',  e: '⛲', n: 'Fountain of Youth', t: 'mythic',    p: 4000, sty: 'nova' }
+    { id: 'zen',    e: '🌙', n: 'Dream Moon',        t: 'epic',      p: 500,  sty: 'moon' },
+    { id: 'heart',  e: '💖', n: 'Heart of Gold',     t: 'legendary', p: 1200, sty: 'love' },
+    { id: 'medal',  e: '🏆', n: 'Champion Trophy',  t: 'legendary', p: 1500, sty: 'trophy' },
+    { id: 'muscle', e: '👑', n: 'Royal Crown',       t: 'mythic',    p: 3000, sty: 'royal' },
+    { id: 'youth',  e: '🌟', n: 'Nova Star',         t: 'mythic',    p: 4000, sty: 'nova' }
   ];
 
   function pts4(p) { return p >= 3000 ? 25 : p >= 1200 ? 10 : p >= 400 ? 3 : 1; }  // same as gifts.sql
@@ -30,10 +30,10 @@
     s.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center');
     s.innerHTML =
       '<div style="width:100%;max-width:520px;max-height:85dvh;overflow:auto;background:var(--p-bg,#fff);color:var(--p-text,#111);border-radius:22px 22px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));font:600 14px -apple-system,BlinkMacSystemFont,sans-serif">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🎁 Health gifts</b><button id="gfX" type="button" aria-label="Close" style="border:0;background:transparent;font-size:22px;color:inherit">✕</button></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🎁 Gifts</b><button id="gfX" type="button" aria-label="Close" style="border:0;background:transparent;font-size:22px;color:inherit">✕</button></div>' +
         '<div id="gfTo" style="margin:6px 0 10px;opacity:.8"></div>' +
         '<div id="gfGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>' +
-        '<div style="margin-top:12px;font-size:12px;opacity:.7">Gifts cost coins from your wallet. Walk, stay healthy and save up for the Mythic ones.</div>' +
+        '<div style="margin-top:12px;font-size:12px;opacity:.7">Gifts cost coins from your wallet. Play games and save up for the Mythic ones.</div>' +
       '</div>';
     document.body.appendChild(s);
     s.onclick = function (e) { if (e.target === s) close(); };
@@ -69,7 +69,7 @@
   }
 
   function send(x, btn, to) {
-    if (pts < x.p) { toast('Need ' + x.p + ' coins for ' + x.n + '. Keep walking and playing'); return; }
+    if (pts < x.p) { toast('Need ' + x.p + ' coins for ' + x.n + '. Keep playing'); return; }
     var T = TIERS[x.t];
     var body = '🎁 ' + x.e + ' ' + x.n + ' · ' + T.n + ' health gift';
     sendBody({ body: body, c: x.p, sty: ST[x.sty] ? x.sty : 'gift', btn: btn, done: close });
@@ -123,7 +123,6 @@
           box('Gifts sent', n(p.r_gifts_sent) + ' 🎁') +
           box('Gifts received', n(p.r_gifts_recv) + ' 🎁') +
           box('Earned playing', n(p.r_earned_play) + ' 🪙') +
-          box('Earned walking', n(p.r_earned_steps) + ' 👟', '#2fc58a') +
         '</div>';
       h += '<b style="display:block;margin:16px 0 6px">🏆 Top gift receivers</b>';
       if (!board.length) h += '<div style="opacity:.7">No gifts sent yet. Be the first!</div>';
@@ -153,7 +152,7 @@
     var b = document.createElement('button');
     b.id = 'giftBtn'; b.type = 'button'; b.className = f.className;
     b.setAttribute('style', 'width:100%;margin:6px 0 2px');
-    b.textContent = '🎁 Send a health gift';
+    b.textContent = '🎁 Send a gift';
     b.onclick = open;
     f.parentNode.insertBefore(b, f.nextSibling);
     var q = document.createElement('button');

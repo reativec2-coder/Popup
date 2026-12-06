@@ -765,4 +765,19 @@ var _ib4=ibUi;ibUi=function(){_ib4.apply(this,arguments);try{place()}catch(e){}}
 setTimeout(function(){try{place()}catch(e){}},600);
 })();
 
+/* expose app internals to gifts.js (getters keep uname/pts current) */
+try{Object.defineProperties(window,{
+ $:{get:function(){return $},configurable:true},
+ toast:{get:function(){return toast},configurable:true},
+ esc:{get:function(){return esc},configurable:true},
+ sb:{get:function(){return sb},configurable:true},
+ ST:{get:function(){return ST},configurable:true},
+ sendBody:{get:function(){return sendBody},configurable:true},
+ DEV:{get:function(){return DEV},configurable:true},
+ wal:{get:function(){return wal},configurable:true},
+ toGame:{get:function(){return toGame},configurable:true},
+ confetti:{get:function(){return confetti},configurable:true},
+ uname:{get:function(){return uname},configurable:true},
+ pts:{get:function(){return pts},set:function(v){pts=v},configurable:true}
+})}catch(e){}
 })();
