@@ -6,7 +6,7 @@ drop function if exists public.pn_public_profile(text, text);
 
 create function public.pn_public_profile(p_name text, p_dev text)
 returns table(r_name text, r_spent int, r_received int, r_notes_sent int, r_notes_recv int,
-              r_viewer_to int, r_to_viewer int, r_gifts_recv int)
+              r_viewer_to int, r_to_viewer int, r_gifts_recv int, r_gift_score int)
 language plpgsql security definer set search_path = public stable as $$
 declare v_name text; v_me text;
 begin
@@ -31,7 +31,10 @@ begin
   select coalesce(sum(m.coins), 0)::int, count(*)::int into r_received, r_notes_recv
     from pn_msgs m where lower(m.to_name) = lower(v_name);
 
-  select count(*)::int into r_gifts_recv
+  -- every gift adds score to the person who receives it: Rare +1, Epic +3, Legendary +10, Mythic +25
+  select count(*)::int,
+         coalesce(sum(case when m.coins >= 3000 then 25 when m.coins >= 1200 then 10 when m.coins >= 400 then 3 else 1 end), 0)::int
+    into r_gifts_recv, r_gift_score
     from pn_msgs m
    where lower(m.to_name) = lower(v_name) and m.coins >= 120 and m.body like '🎁 % health gift';
 

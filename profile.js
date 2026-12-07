@@ -56,7 +56,8 @@
         box(self ? 'Spent on you' : 'Spent on them', n(p.r_received) + ' \uD83E\uDE99', '#2fc58a') +
         box('Notes sent', n(p.r_notes_sent)) +
         box('Notes received', n(p.r_notes_recv)) +
-        box('Gifts received', n(p.r_gifts_recv) + ' \uD83C\uDF81'));
+        box('Gifts received', n(p.r_gifts_recv) + ' \uD83C\uDF81') +
+        (p.r_gift_score === undefined ? '' : box('Gift score', '\uD83C\uDFC6 ' + n(p.r_gift_score), '#f59e0b')));
       if (!self && me()) {
         h += '<b style="display:block;margin:16px 0 0">Between you and ' + esc(name) + '</b>' + grid(
           box('You spent on them', n(p.r_viewer_to) + ' \uD83E\uDE99') +

@@ -11,8 +11,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700&family=Bungee&family=Rajdhani:wght@500;700&family=Righteous&family=Nunito:wght@600;800&family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="extra.css">
+<style id="fitfix">
+html,body{max-width:100%;overflow-x:hidden}
+.composer{box-sizing:border-box;max-width:100%;grid-template-columns:minmax(0,1fr)!important}
+.composer>*{min-width:0;max-width:100%;box-sizing:border-box}
+.composer .row{min-width:0}
+.composer .row>*{min-width:0}
+.composer .tmb,.composer .drawbtn.ic{flex:0 0 auto}
+.composer .emo,.composer .sw{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.composer .emo>button{flex:1 1 38px}
+.composer .rbar{display:flex;align-items:center;gap:8px}
+.composer .rbar #rtxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composer .styles{max-width:100%}
+.composer .cta,.composer .drawbtn{max-width:100%}
+</style>
+
 </head><body>
 <div id="gate" hidden><div class="logo">🎈</div><h2>PlayChat</h2><p>Sign in with Google to start playing. You will pick your name right after.</p><button id="gbtn" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
 <button id="gguest" type="button" style="display:block;margin:12px auto 0;padding:12px 22px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:700 15px -apple-system,BlinkMacSystemFont,sans-serif">Play as guest</button>
@@ -84,10 +100,16 @@ window.addEventListener('error',function(e){var t=e.target;if(t&&(t.src||t.href)
 window.addEventListener('unhandledrejection',function(e){show('PROMISE ERROR: '+(e.reason&&e.reason.message||e.reason))});
 window.addEventListener('load',function(){setTimeout(function(){var w=document.getElementById('wallet');if(w&&/ pts$/.test(w.textContent))show('app.js did not start (wallet never updated)')},1500)})})();
 </script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=15"></script>
 <script src="wallet.js?v=1"></script>
-<script src="gifts.js?v=7"></script>
+<script src="gifts.js?v=8"></script>
 <script src="streak.js?v=2"></script>
-<script src="profile.js?v=4"></script>
+<script src="profile.js?v=5"></script>
+<script src="shop.js?v=1"></script>
+<script src="extras.js?v=1"></script>
+<script src="friends.js?v=2"></script>
+<script src="combos.js?v=1"></script>
+<script src="cosmetics.js?v=1"></script>
+<script src="duels.js?v=1"></script>
 <script src="sw-register.js"></script>
 </body></html>

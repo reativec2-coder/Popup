@@ -56,7 +56,7 @@ function ingest(r,o){o=o||{};var id=r.id;if(seenIds[id])return false;seenIds[id]
  if(id>maxId){maxId=id;try{localStorage.setItem('pn_last',String(id))}catch(e){}}
  var mine=!!o.mine||isMe(r.from_name),to=r.to_name||'Everyone';
  if(!mine&&to!=='Everyone'&&!isMe(to))return false;
- if(!ST[r.style])return false;var c=r.coins|0;var PX=parse(r.body);if(PX.rx){addReact(PX.rx,r.from_name);return true}
+ if(/^\u{1F381} /u.test(String(r.body||''))){var gO=!!o.hist&&(lastSeen<0||id<=lastSeen);if(!mine&&!gO&&window.PCGifts&&PCGifts.received){try{PCGifts.received(r.body,r.from_name)}catch(e){}}return true}if(!ST[r.style])return false;var c=r.coins|0;var PX=parse(r.body);if(PX.rx){addReact(PX.rx,r.from_name);return true}
  if(mine)sentUp(id,to,r.body,r.style,c,r.created_at||Date.now(),!!r.opened_at);
  if(!stats[r.from_name])stats[r.from_name]={n:0,p:0};stats[r.from_name].n++;stats[r.from_name].p+=c;
  if(!mine){addWho(r.from_name);if(!o.hist){lastIn=r.from_name;lastTm=!!parse(r.body).tm;noteQ(r)}}else if(to!=='Everyone')addWho(to);
