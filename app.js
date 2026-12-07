@@ -56,6 +56,7 @@ function ingest(r,o){o=o||{};var id=r.id;if(seenIds[id])return false;seenIds[id]
  if(id>maxId){maxId=id;try{localStorage.setItem('pn_last',String(id))}catch(e){}}
  var mine=!!o.mine||isMe(r.from_name),to=r.to_name||'Everyone';
  if(!mine&&to!=='Everyone'&&!isMe(to))return false;
+ if(/^\u2694/u.test(String(r.body||''))&&/coin duel/i.test(String(r.body||''))){if(!mine&&!(o&&o.hist)&&window.PCDuels&&PCDuels.ping){try{PCDuels.ping(r.from_name)}catch(e){}}return true}
  if(/^\u{1F381} /u.test(String(r.body||''))){var gO=!!o.hist&&(lastSeen<0||id<=lastSeen);if(!mine&&!gO&&window.PCGifts&&PCGifts.received){try{PCGifts.received(r.body,r.from_name)}catch(e){}}return true}if(!ST[r.style])return false;var c=r.coins|0;var PX=parse(r.body);if(PX.rx){addReact(PX.rx,r.from_name);return true}
  if(mine)sentUp(id,to,r.body,r.style,c,r.created_at||Date.now(),!!r.opened_at);
  if(!stats[r.from_name])stats[r.from_name]={n:0,p:0};stats[r.from_name].n++;stats[r.from_name].p+=c;
@@ -602,7 +603,7 @@ function cst(){var s={};try{s=JSON.parse(localStorage.getItem(CK)||'{}')||{}}cat
 function csave(s){try{localStorage.setItem(CK,JSON.stringify(s))}catch(e){}}
 function backfill(){var s=cst(),ch=false;msgs.forEach(function(m){if(m.st&&ST[m.st]&&!s.u[m.st]){s.u[m.st]=1;ch=true}});if(ch)csave(s);return s}
 var UNLOCK_COINS=3;
-function unlock(k,hist){if(!ST[k])return;var s=cst();if(s.u[k])return;s.u[k]=1;csave(s);
+function unlock(k,hist){if(!ST[k])return;if(1){var s0=cst();if(!s0.u[k]){s0.u[k]=1;csave(s0)}return}var s=cst();if(s.u[k])return;s.u[k]=1;csave(s);
  if(hist||!s.ready)return;
  pts+=UNLOCK_COINS;wal(true);toGame({t:'set',v:pts});toast('📚 New style unlocked: '+ST[k][0]+' '+ST[k][1]+' · +'+UNLOCK_COINS+' 🪙');cUi()}
 // the first run only records what you already have, so old notes don't pay out
@@ -665,8 +666,8 @@ function openSwipe(){
 
 /* ---------- Buttons in the inbox ---------- */
 function ensureBtns(){var home=$('ib-home');if(!home||$('xsw'))return;var d=document.createElement('div');d.className='xbtns';
- d.innerHTML='<button type="button" id="xsw">▶ Swipe notes</button><button type="button" id="xcoll">📚 Collection</button>';
- var ref=$('ithreads');home.insertBefore(d,ref);$('xsw').onclick=openSwipe;$('xcoll').onclick=openColl}
+ d.innerHTML='<button type="button" id="xsw">▶ Swipe notes</button>';
+ var ref=$('ithreads');home.insertBefore(d,ref);$('xsw').onclick=openSwipe}
 function swUi(){ensureBtns();var b=$('xsw');if(!b)return;var n=swItems().filter(function(m){return !m.seen}).length;b.textContent='▶ Swipe notes'+(n?' ('+n+' new)':'');cUi()}
 var _ib2=ibUi;ibUi=function(){_ib2.apply(this,arguments);try{swUi()}catch(e){}};
 setTimeout(function(){try{swUi()}catch(e){}},500);

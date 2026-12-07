@@ -85,7 +85,10 @@
            box('Best streak', n(st.best) + ' days') + box('Days played', n(st.days))) +
       '<div id="mpNums"></div>' +
       btn('mpName', '\u270F\uFE0F Change name') +
-      (window.PCGifts ? btn('mpGift', '\uD83C\uDF81 Gift score & board') : '');
+      (window.PCGifts ? btn('mpGift', '\uD83C\uDF81 Gift score & board') : '') +
+      btn('mpDuels', '\u2694\uFE0F Coin duels');
+    var cd = $('mpDuels');
+    if (cd) cd.onclick = function () { shut(); try { window.PCDuels.open(); } catch (e) {} };
     var cn = $('mpName');
     if (cn) cn.onclick = function () { shut(); var b = $('pcomp'); if (b) b.click(); };
     var cg = $('mpGift');
@@ -96,7 +99,9 @@
 
   function openFriend(name) {
     var s = sheet(), body = $('mpBody');
-    body.innerHTML = head(name, '') + '<div id="mpNums"></div>' + btn('mpMsg', '\u270D\uFE0F Write to ' + esc(name));
+    body.innerHTML = head(name, '') + '<div id="mpNums"></div>' + btn('mpMsg', '\u270D\uFE0F Write to ' + esc(name)) + btn('mpDuel', '\u2694\uFE0F Coin duel with ' + esc(name));
+    var dd = $('mpDuel');
+    if (dd) dd.onclick = function () { shut(); try { window.PCDuels.open(name); } catch (e) {} };
     var w = $('mpMsg');
     if (w) w.onclick = function () {
       shut();

@@ -46,6 +46,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <style>nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#v3 iframe{width:100%;height:calc(100dvh - 200px);min-height:420px;border:0;border-radius:18px;display:block}</style>
 <nav><button id="t1" class="on">Run</button><button id="t2">Chat</button><button id="t3">🎴 Cards</button></nav>
 <section class="view on" id="v1">
+ <button type="button" id="gbar" aria-label="Choose game"></button>
  <iframe id="game" title="Jungle run" allow="fullscreen"></iframe>
  <p class="hint" id="ghint">Run, jump and grab coins. Coins are your points: spend them on notes in Chat or on new runners in the shop. They are hard to earn, so spend wisely.</p>
  <div id="credit" style="text-align:center;margin:18px 12px calc(24px + env(safe-area-inset-bottom,0px));font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;opacity:.75">Made by <b>Tharun</b></div>
@@ -100,16 +101,17 @@ window.addEventListener('error',function(e){var t=e.target;if(t&&(t.src||t.href)
 window.addEventListener('unhandledrejection',function(e){show('PROMISE ERROR: '+(e.reason&&e.reason.message||e.reason))});
 window.addEventListener('load',function(){setTimeout(function(){var w=document.getElementById('wallet');if(w&&/ pts$/.test(w.textContent))show('app.js did not start (wallet never updated)')},1500)})})();
 </script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 <script src="wallet.js?v=1"></script>
 <script src="gifts.js?v=8"></script>
 <script src="streak.js?v=2"></script>
-<script src="profile.js?v=5"></script>
-<script src="shop.js?v=1"></script>
+<script src="profile.js?v=6"></script>
+<script src="shop.js?v=2"></script>
 <script src="extras.js?v=1"></script>
 <script src="friends.js?v=2"></script>
 <script src="combos.js?v=1"></script>
 <script src="cosmetics.js?v=1"></script>
-<script src="duels.js?v=1"></script>
+<script src="duels.js?v=2"></script>
+<script src="fixes.js?v=1"></script>
 <script src="sw-register.js"></script>
 </body></html>

@@ -2,7 +2,7 @@
    Earnings are counted on the server from the play ledger, so scores can't be faked. Loaded after cosmetics.js. */
 (function () {
   var B = 'border:0;border-radius:10px;padding:8px 10px;font:700 13px inherit;cursor:pointer;';
-  var pick = { s: 50, m: 60 };
+  var pick = { s: 50, m: 60, who: '' };
   function nm(n) { return window.PCCos ? PCCos.style(n) : esc(n); }
   function left(t) { var ms = new Date(t) - Date.now(); if (ms <= 0) return 'ending…'; var h = Math.floor(ms / 36e5), m = Math.ceil(ms % 36e5 / 6e4); return (h ? h + 'h ' : '') + m + 'm left'; }
   function sheet() {
@@ -16,7 +16,8 @@
     return s;
   }
   var tick = 0;
-  function open() {
+  function open(who) {
+    if (typeof who === 'string') pick.who = who;
     if (!window.uname) { toast('Pick a free name first'); return; }
     sheet().style.display = 'flex';
     sb('rpc/pn_duel_settle', { p_dev: DEV }).catch(function () {}).then(function () { return sb('rpc/pn_duel_list', { p_dev: DEV }); })
@@ -30,7 +31,7 @@
   function draw(list) {
     list = list || [];
     var h = '<div style="font-size:12px;opacity:.75;margin:8px 0">Both stake the same coins. Whoever earns more coins playing games before time runs out takes the whole pot. A tie refunds both.</div>' +
-      '<input id="duWho" placeholder="Friend’s name" value="' + esc(($('who') && $('who').value !== 'Everyone' && $('who').value) || '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit">' +
+      '<input id="duWho" placeholder="Friend’s name" value="' + esc(pick.who || '') + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit">' +
       chips('s', [50, 200, 500], function (v) { return v + ' 🪙'; }) + chips('m', [60, 1440], function (v) { return v === 60 ? '1 hour' : '24 hours'; }) +
       '<button id="duGo" type="button" style="' + B + 'width:100%;margin-top:8px;padding:12px;background:#ef4444;color:#fff;font-size:15px">⚔️ Send challenge</button>';
     h += '<b style="display:block;margin:16px 0 6px">Your duels</b>';
@@ -68,11 +69,34 @@
         .catch(function (e) { g.disabled = false; var m = String(e && e.message || ''); toast(m.indexOf('no such') >= 0 ? 'No one has that name' : m.indexOf('not enough') >= 0 ? 'Not enough coins' : m.indexOf('too many') >= 0 ? 'Max 3 open duels at once' : m.indexOf('yourself') >= 0 ? 'You can’t duel yourself' : 'Could not send challenge'); });
     };
   }
-  function addButton() {
-    var g = $('cosBtn') || $('frBtn'); if (!g || $('duBtn')) return;
-    var b = g.cloneNode(false); b.id = 'duBtn'; b.textContent = '⚔️ Coin duels'; b.onclick = open;
-    g.parentNode.insertBefore(b, g.nextSibling);
+  /* Incoming challenges show as a small banner (not as a chat note). */
+  var pend = 0;
+  function banner() {
+    var host = $('subnav'); if (!host) return;
+    var b = $('duBanner');
+    if (!pend) { if (b) b.hidden = true; paintDot(); return; }
+    if (!b) {
+      b = document.createElement('button'); b.id = 'duBanner'; b.type = 'button';
+      b.setAttribute('style', 'display:block;width:100%;margin:0 0 8px;padding:9px 12px;border-radius:12px;border:2px solid #ef4444;background:rgba(239,68,68,.15);color:inherit;font:800 13px inherit;text-align:left');
+      b.onclick = function () { open(); };
+      host.parentNode.insertBefore(b, host);
+    }
+    b.hidden = false; b.textContent = '⚔️ ' + pend + ' coin duel challenge' + (pend > 1 ? 's' : '') + ' waiting · tap to answer';
+    paintDot();
   }
-  window.PCDuels = { open: open };
-  setTimeout(addButton, 100);
+  function paintDot() {
+    var p = $('pfHdrBtn'); if (!p) return;
+    var d = $('duDot');
+    if (!pend) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('span'); d.id = 'duDot'; d.textContent = '•'; d.style.cssText = 'color:#ef4444;position:relative;left:-8px;top:-8px;font-size:1.2rem'; p.appendChild(d); }
+  }
+  function check() {
+    if (!window.uname || !window.DEV || document.hidden) return;
+    sb('rpc/pn_duel_list', { p_dev: DEV }).then(function (l) {
+      pend = (l || []).filter(function (x) { return x.r_status === 'open' && !x.r_me_a; }).length; banner();
+    }).catch(function () {});
+  }
+  function ping(from) { toast('⚔️ ' + (from || 'A friend') + ' challenged you to a coin duel'); check(); }
+  window.PCDuels = { open: open, ping: ping, check: check };
+  setTimeout(check, 3000); setInterval(check, 45000);
 })();
