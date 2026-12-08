@@ -1,0 +1,632 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Inkbits</title>
+<meta name="description" content="A tap-flip puzzle. Clear every 1 before you run out of taps.">
+</head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Permanent+Marker&family=Bungee&display=swap">
+<style>
+/* Layout: one centered sheet of "paper" holding a square grid of bits (3x3 up to 5x5), a tap budget and timer above, controls below. */
+:root {
+  --paper: #dcdad6;
+  --sheet: #e8e6e2;
+  --ink: #1c2a96;
+  --ink-dim: #7b7f9e;
+  --text: #25262c;
+  --muted: #62646e;
+  --line: #bfbcb6;
+  --hint: #c2410c;
+  --win: #14703f;
+  --lose: #b42318;
+  --star: #d98e04;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-digit: 'Bungee', 'Impact', system-ui, sans-serif;
+  --font-ink: 'Permanent Marker', 'Segoe Print', 'Bradley Hand', cursive;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14161c; --sheet: #1c1f27; --ink: #93a5ff; --ink-dim: #6d77a3;
+    --text: #e6e7ee; --muted: #9a9cab; --line: #2e3240; --hint: #ff9a62; --win: #5fd69a;
+    --lose: #ff8a80; --star: #ffc443;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #14161c; --sheet: #1c1f27; --ink: #93a5ff; --ink-dim: #6d77a3;
+  --text: #e6e7ee; --muted: #9a9cab; --line: #2e3240; --hint: #ff9a62; --win: #5fd69a;
+  --lose: #ff8a80; --star: #ffc443;
+  color-scheme: dark;
+}
+body {
+  background: var(--paper); color: var(--text); font-family: var(--font-ui);
+  padding-block: 8px 8px;
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; min-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+header { display: flex; align-items: baseline; gap: 10px; }
+header h1 { font-family: var(--font-ink); font-weight: 400; font-size: 1.6rem; line-height: 1.1; margin: 0; color: var(--ink); letter-spacing: .02em; }
+.by { margin: 0; font-size: .75rem; color: var(--muted); letter-spacing: .04em; }
+header p { display: none; }
+
+.hud { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.stat { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; text-align: center; min-width: 0; }
+.stat span { display: block; font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.stat b { display: block; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.stat.low b { color: var(--lose); }
+.budget { height: 5px; flex: none; background: var(--line); border-radius: 3px; overflow: hidden; }
+.budget i { display: block; height: 100%; width: 100%; background: var(--ink); transition: width .2s, background-color .2s; transform-origin: left; }
+.budget.low i { background: var(--lose); }
+
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 4px; flex: 1 1 auto; display: flex; min-height: 380px; }
+.board { flex: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 2px; container-type: size; }
+.cell {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  font-family: var(--font-digit); font-weight: 400; font-size: var(--fs, min(6cqw, 17cqh)); line-height: 1;
+  padding: 0; min-width: 0; min-height: 0; border-radius: 4px; color: var(--ink-dim);
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent;
+  transition: color .15s, background-color .15s;
+}
+.cell.on { color: var(--ink); }
+.cell i { font-style: normal; display: block; transform: scale(var(--sx, 1), 1); line-height: .8; }
+.cell:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cell.hint { outline: 2px dashed var(--hint); outline-offset: -2px; background: color-mix(in srgb, var(--hint) 14%, transparent); }
+.cell.pop { animation: pop .24s ease-out var(--pd, 0ms); }
+.cell.wave { animation: wave .6s ease-out both; animation-delay: var(--d, 0ms); }
+.board.lost { animation: redpulse .7s ease-out; background: color-mix(in srgb, var(--lose) 12%, transparent); border-radius: 6px; }
+@keyframes redpulse { 0%, 55% { box-shadow: 0 0 0 4px var(--lose), inset 0 0 40px color-mix(in srgb, var(--lose) 45%, transparent); } 30% { box-shadow: 0 0 0 2px var(--lose), inset 0 0 16px color-mix(in srgb, var(--lose) 20%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.sheet { position: relative; }
+.banner { position: absolute; top: 10px; left: 50%; transform: translate(-50%, -24px); opacity: 0; pointer-events: none; z-index: 5; white-space: nowrap;
+  background: var(--ink); color: var(--sheet); font-family: var(--font-ink); font-size: 1.15rem; padding: 6px 16px; border-radius: 999px;
+  transition: transform .2s ease-out, opacity .2s; }
+.banner.show { opacity: 1; transform: translate(-50%, 0); }
+.banner .s { color: var(--star); letter-spacing: .05em; }
+.stat.hot b { color: var(--hint); }
+@keyframes pop { 40% { transform: scale(1.25) rotate(-4deg); } }
+@keyframes wave { 0% { transform: scale(1); } 40% { transform: scale(1.5) translateY(-6px); color: var(--win); } 100% { transform: scale(1); } }
+
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+button.btn {
+  font: 600 .85rem var(--font-ui); padding: 8px 4px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; cursor: pointer;
+  background: var(--sheet); color: var(--text); border: 1px solid var(--line); min-height: 44px;
+}
+button.btn:hover:not(:disabled) { border-color: var(--ink); }
+button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button.btn:disabled { opacity: .45; cursor: default; }
+button.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.msg { min-height: 2.6em; font-size: .85rem; line-height: 1.3; color: var(--muted); }
+.msg.win { color: var(--win); font-weight: 600; }
+.msg.lose { color: var(--lose); font-weight: 600; }
+.stars { color: var(--star); letter-spacing: .1em; }
+.legend { color: var(--muted); font-size: .8rem; line-height: 1.4; border-top: 1px solid var(--line); padding-top: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.brow { display: contents; }
+
+.board{flex:none;width:min(100%,560px);aspect-ratio:1;margin:auto;align-self:center;gap:4px;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));grid-template-rows:repeat(var(--n,3),minmax(0,1fr))}
+.sheet{justify-content:center}
+.cell { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.cell.on { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+#installbtn { flex: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-contrast: more) {
+  :root:not([data-theme="dark"]) { --ink-dim: #4b4f6b; --muted: #3a3c45; --line: #6f6c66; }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ink-dim: #a3adda; --muted: #c4c6d4; --line: #6a708a; }
+}
+.legend summary { cursor: pointer; }
+.legend b { color: var(--text); font-weight: 600; }
+.tut {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow-y: auto;
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.tut[hidden] { display: none; }
+.tut-card { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 20px; max-width: 440px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.tut-card h2 { margin: 0; font-family: var(--font-ink); font-weight: 400; font-size: 1.6rem; color: var(--ink); }
+.tut-card ol { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: .95rem; line-height: 1.45; }
+.demo { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.demo figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.demo figcaption { font-size: .75rem; color: var(--muted); }
+.demo .arrow { color: var(--muted); font-size: 1.4rem; }
+.mini { display: grid; grid-template-columns: repeat(3, 34px); gap: 2px; padding: 6px; background: var(--paper); border-radius: 6px; }
+.mini span { height: 38px; display: grid; place-items: center; font-family: var(--font-digit); font-size: 1.3rem; color: var(--ink-dim); border-radius: 4px; }
+.mini span.on { color: var(--ink); }
+.mini span.tapped { outline: 2px dashed var(--hint); outline-offset: -2px; }
+.playerbar { display: flex; gap: 6px; align-items: center; }
+.chip { font: 600 .8rem var(--font-ui); min-height: 36px; padding: 4px 12px; border-radius: 999px; background: var(--sheet); color: var(--text); border: 1px solid var(--line); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.chip:hover { border-color: var(--ink); }
+.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chip b { color: var(--ink); font-weight: 600; }
+#namebtn { flex: 1 1 auto; text-align: left; }
+#rankbtn { flex: none; }
+.name-input { font: 600 1rem var(--font-ui); padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--text); width: 100%; box-sizing: border-box; min-height: 44px; }
+.name-input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.tut-card p.note { margin: 0; font-size: .95rem; line-height: 1.45; }
+.rank-card ol { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.rank-card li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 6px; font-size: .9rem; }
+.rank-card li .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rank-card li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-card li .lv { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rank-card li .st { color: var(--star); font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: right; }
+.rank-card li.me { background: color-mix(in srgb, var(--ink) 14%, transparent); outline: 1px solid var(--ink); }
+.rank-card li.me .nm { font-weight: 600; }
+.rank-card .msg { min-height: 0; }
+@media (prefers-reduced-motion: reduce) { .cell.pop, .cell.wave, .board.lost { animation: none; } .banner { transition: none; } .cell, .budget i { transition: none; } }
+</style>
+
+<main>
+  <header>
+    <h1>Inkbits</h1>
+    <div class="by">by Tharun</div>
+    <p>Tap a digit and it flips along with the four digits touching it. Clear every 1 before you run out of taps.</p>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><span>Level</span><b id="level">1</b></div>
+    <div class="stat" id="tapstat"><span>Taps left</span><b id="left">–</b></div>
+    <div class="stat"><span>Time</span><b id="time">0:00</b></div>
+    <div class="stat"><span>Ones left</span><b id="ones">–</b></div>
+    <div class="stat"><span>Stars</span><b id="stars">0</b></div>
+    <div class="stat" id="streakstat"><span>🔥 Streak</span><b id="streak">0</b></div>
+  </div>
+  <div class="budget" id="budget" aria-hidden="true"><i id="budgetfill"></i></div>
+
+  <div class="sheet"><div class="banner" id="banner" aria-hidden="true"></div><div class="board" id="board" role="grid" aria-label="Puzzle grid. Use arrow keys to move and Enter or Space to flip."></div></div>
+
+  <div class="msg" id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="controls">
+    <button class="btn" id="undo" type="button">Undo</button>
+    <button class="btn" id="hint" type="button">Hint</button>
+    <button class="btn" id="reset" type="button">Restart</button>
+    <button class="btn" id="howto" type="button">How to play</button>
+    <button class="btn" id="sound" type="button">Sound on</button>
+    <button class="btn primary" id="next" type="button">New grid</button>
+  </div>
+
+  <details class="legend"><summary>Scoring rules</summary>
+    You get a limited number of taps: the minimum needed plus a small cushion that shrinks as levels rise.
+    Finish at the minimum for <b>3 stars</b>, within 2 extra taps for <b>2</b>, otherwise <b>1</b>.
+    Hints show the best next tap but count as normal taps.
+  </details>
+<div class="tut" id="tut" role="dialog" aria-modal="true" aria-labelledby="tuttitle" hidden>
+    <div class="tut-card">
+      <h2 id="tuttitle">How to play</h2>
+      <div class="demo" aria-hidden="true">
+        <figure>
+          <div class="mini"><span>0</span><span class="on">1</span><span>0</span><span class="on">1</span><span class="on tapped">1</span><span class="on">1</span><span>0</span><span class="on">1</span><span>0</span></div>
+          <figcaption>Tap the middle 1</figcaption>
+        </figure>
+        <div class="arrow">→</div>
+        <figure>
+          <div class="mini"><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span></div>
+          <figcaption>All zeros. Cleared.</figcaption>
+        </figure>
+      </div>
+      <ol>
+        <li><b>Goal:</b> turn every 1 on the board into a 0.</li>
+        <li><b>Tap a digit:</b> it flips, and so do the digits directly above, below, left and right of it. A 1 becomes 0 and a 0 becomes 1.</li>
+        <li><b>Watch your taps:</b> you only get a limited number. Fewer taps earn more stars.</li>
+        <li><b>Stuck?</b> Hint points to a good next tap, and Undo takes a tap back.</li>
+      </ol>
+      <button class="btn primary" id="tutclose" type="button">Got it, let me play</button>
+    </div>
+  </div>
+</main>
+
+<script></script>
+<script>
+(function () {
+  var R = 3, C = 3, N = R * C;
+  var grid = [], start = [], history = [], hintIdx = -1, par = 0, budget = 0;
+  var won = false, level = 1, totalStars = 0, soundOn = true;
+  var name = '', bestLevel = 0, rows = [], uid = null, rankState = 'loading';
+  var t0 = null, finalMs = 0;
+  var streak = 0, assisted = false, advTimer = null, bannerTimer = null;
+  var boardEl = document.getElementById('board'), cells = [];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function neighbors(i) {
+    var r = Math.floor(i / C), c = i % C, out = [i];
+    if (r > 0) out.push(i - C);
+    if (r < R - 1) out.push(i + C);
+    if (c > 0) out.push(i - 1);
+    if (c < C - 1) out.push(i + 1);
+    return out;
+  }
+
+  function solve(state) {
+    var m = [], i, j, k;
+    for (i = 0; i < N; i++) { m.push(new Uint8Array(N + 1)); m[i][N] = state[i]; }
+    for (j = 0; j < N; j++) neighbors(j).forEach(function (i2) { m[i2][j] = 1; });
+    var row = 0, where = new Array(N).fill(-1);
+    for (var col = 0; col < N && row < N; col++) {
+      var p = -1;
+      for (i = row; i < N; i++) if (m[i][col]) { p = i; break; }
+      if (p < 0) continue;
+      var t = m[p]; m[p] = m[row]; m[row] = t;
+      where[col] = row;
+      for (i = 0; i < N; i++) if (i !== row && m[i][col]) for (k = col; k <= N; k++) m[i][k] ^= m[row][k];
+      row++;
+    }
+    for (i = row; i < N; i++) if (m[i][N]) return null;
+    var x = new Array(N).fill(0);
+    for (j = 0; j < N; j++) if (where[j] >= 0) x[j] = m[where[j]][N];
+    /* Free columns give null-space vectors; try every combination to find the true minimum-tap solution. */
+    var nulls = [];
+    for (var f = 0; f < N; f++) if (where[f] < 0) {
+      var v = new Array(N).fill(0); v[f] = 1;
+      for (j = 0; j < N; j++) if (where[j] >= 0) v[j] = m[where[j]][f];
+      nulls.push(v);
+    }
+    if (nulls.length > 10) return x;
+    var best = x, bw = count(x);
+    for (var mask = 1; mask < (1 << nulls.length); mask++) {
+      var y = x.slice();
+      for (k = 0; k < nulls.length; k++) if (mask & (1 << k)) for (j = 0; j < N; j++) y[j] ^= nulls[k][j];
+      var w = count(y); if (w < bw) { bw = w; best = y; }
+    }
+    return best;
+  }
+  function count(a) { return a.reduce(function (s, v) { return s + v; }, 0); }
+  /* Level config: grid size, hidden taps (minimum moves), and spare-tap cushion. */
+  function cfg(lvl) {
+    if (lvl <= 3) return { size: 3, minTaps: lvl === 1 ? 1 : 2, cushion: 4 };
+    if (lvl <= 8) return { size: lvl <= 5 ? 3 : 4, minTaps: lvl <= 5 ? 3 : 4, cushion: 4 };
+    if (lvl <= 15) return { size: 4, minTaps: lvl <= 12 ? 5 : 6, cushion: 3 };
+    return { size: 5, minTaps: Math.min(12, 7 + Math.floor((lvl - 16) / 3)), cushion: 2 };
+  }
+  function slack() { return cfg(level).cushion; }
+  function isLost() { return !won && history.length >= budget && count(grid) > 0; }
+
+  function setSize(size) {
+    if (size === R && cells.length === size * size) return;
+    R = C = size; N = size * size;
+    boardEl.textContent = ''; cells = []; focusIdx = 0;
+    build();
+    fitDigits();
+  }
+
+  function makeGrid(lvl) {
+    var c = cfg(lvl), g, tries = 0;
+    setSize(c.size);
+    do {
+      g = new Array(N).fill(0);
+      var pool = []; for (var i = 0; i < N; i++) pool.push(i);
+      var picked = [];
+
+      for (var t = 0; t < c.minTaps; t++) {
+        // For Levels 2-3, avoid picking cells directly touching an already-picked cell
+        var candidates = pool;
+        if (lvl <= 3 && picked.length > 0) {
+          var blocked = new Set();
+          picked.forEach(function (p) {
+            neighbors(p).forEach(function (nb) { blocked.add(nb); });
+          });
+          var separated = pool.filter(function (idx) { return !blocked.has(idx); });
+          if (separated.length > 0) candidates = separated;
+        }
+
+        var chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        pool.splice(pool.indexOf(chosen), 1);
+        picked.push(chosen);
+        neighbors(chosen).forEach(function (k) { g[k] ^= 1; });
+      }
+      tries++;
+    } while (count(g) === 0 && tries < 30);
+    return g;
+  }
+
+  /* Sound: tiny synthesized blips, started only after a tap. */
+  var ac = null;
+  function beep(freq, dur, type, when) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (when || 0);
+      o.type = type || 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  /* Rising C-major pentatonic: each tap in a level climbs one note. */
+  var PENT = [0, 2, 4, 7, 9];
+  function noteFreq(n) { n = Math.min(Math.max(n, 0), 14); return 261.63 * Math.pow(2, (PENT[n % 5] + 12 * Math.floor(n / 5)) / 12); }
+  function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+  function build() {
+    var rowEl;
+    boardEl.style.setProperty('--n', C);
+    boardEl.setAttribute('aria-label', 'Puzzle grid, ' + R + ' rows by ' + C + ' columns. Use arrow keys to move and Enter or Space to flip.');
+    for (var i = 0; i < N; i++) {
+      if (i % C === 0) { rowEl = document.createElement('div'); rowEl.className = 'brow'; rowEl.setAttribute('role', 'row'); boardEl.appendChild(rowEl); }
+      var b = document.createElement('button');
+      b.tabIndex = i === 0 ? 0 : -1;
+      b.type = 'button'; b.className = 'cell'; b.id = 'c' + i;
+      b.setAttribute('role', 'gridcell');
+      (function (idx) { b.addEventListener('click', function () { tap(idx, true); }); })(i);
+      b.appendChild(document.createElement('i'));
+      rowEl.appendChild(b); cells.push(b);
+    }
+  }
+
+  /* Keyboard: one tab stop on the board, arrow keys move between cells. */
+  var focusIdx = 0;
+  function setFocus(i, move) { cells[focusIdx].tabIndex = -1; focusIdx = i; cells[i].tabIndex = 0; if (move) cells[i].focus({ preventScroll: true }); }
+  boardEl.addEventListener('focusin', function (e) { var i = cells.indexOf(e.target); if (i >= 0 && i !== focusIdx) setFocus(i, false); });
+  boardEl.addEventListener('keydown', function (e) {
+    var i = cells.indexOf(e.target); if (i < 0) return;
+    var r = Math.floor(i / C), c = i % C, n = i;
+    switch (e.key) {
+      case 'ArrowLeft': if (c > 0) n = i - 1; break;
+      case 'ArrowRight': if (c < C - 1) n = i + 1; break;
+      case 'ArrowUp': if (r > 0) n = i - C; break;
+      case 'ArrowDown': if (r < R - 1) n = i + C; break;
+      case 'Home': n = e.ctrlKey ? 0 : r * C; break;
+      case 'End': n = e.ctrlKey ? N - 1 : r * C + C - 1; break;
+      default: return;
+    }
+    e.preventDefault(); setFocus(n, true);
+  });
+
+  /* Size digits to fill each cell: tall as the cell allows, squeezed sideways to fit its width. */
+  function fitDigits() {
+    if (!cells.length) return;
+    var w = cells[0].clientWidth, h = cells[0].clientHeight;
+    if (!w || !h) return;
+    var fs = Math.min(w / 0.9, h / 0.95);
+    boardEl.style.setProperty('--fs', fs + 'px');
+    boardEl.style.setProperty('--sx', 1);
+  }
+
+  function fmt(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function tickTime() {
+    var ms = won ? finalMs : (t0 ? Date.now() - t0 : 0);
+    $('time').textContent = fmt(ms);
+  }
+
+  function render(popSet) {
+    for (var i = 0; i < N; i++) {
+      var el = cells[i], v = grid[i];
+      el.firstChild.textContent = v; el.classList.toggle('on', v === 1);
+      el.classList.toggle('hint', i === hintIdx);
+      el.setAttribute('aria-label', 'Row ' + (Math.floor(i / C) + 1) + ', column ' + (i % C + 1) + ', value ' + v + (i === hintIdx ? ', hint: tap this one' : ''));
+      var pos = popSet ? popSet.indexOf(i) : -1;
+      if (pos >= 0) {
+        /* Ripple: tapped cell pops first, its neighbors follow 35ms apart. */
+        el.style.setProperty('--pd', (pos * 35) + 'ms');
+        el.classList.remove('pop', 'wave'); void el.offsetWidth; el.classList.add('pop');
+      }
+    }
+    var left = Math.max(0, budget - history.length), lost = isLost();
+    $('level').textContent = level;
+    $('left').textContent = left;
+    $('ones').textContent = count(grid);
+    $('stars').textContent = totalStars;
+    $('streak').textContent = streak;
+    $('streakstat').classList.toggle('hot', streak >= 3);
+    var low = left <= 2 && !won;
+    $('tapstat').classList.toggle('low', low);
+    $('budget').classList.toggle('low', low);
+    $('budgetfill').style.width = (budget ? (left / budget) * 100 : 0) + '%';
+    boardEl.classList.toggle('lost', lost);
+    $('undo').disabled = history.length === 0;
+    $('hint').disabled = won || lost;
+    $('next').textContent = won ? 'Next level' : 'New grid';
+    tickTime();
+    persist();
+  }
+
+  function setMsg(html, cls) { var m = $('msg'); m.innerHTML = html; m.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+  function save() { try { localStorage.setItem('inkbits-v2', JSON.stringify({ stars: totalStars, sound: soundOn, name: name, best: bestLevel, streak: streak })); } catch (e) {} }
+  function load() { try { var d = JSON.parse(localStorage.getItem('inkbits-v2') || '{}'); totalStars = d.stars || 0; soundOn = d.sound !== false; name = cleanName(d.name); bestLevel = d.best || 0; streak = d.streak || 0; } catch (e) {} }
+
+  /* PlayChat owns names, wallet and ranking. Inkbits only reports coins. */
+  function updateBar() {}
+  function pushScore() {}
+  function payout(st, lvl, helped) {
+    var c = helped ? 1 : st + Math.min(3, Math.floor((lvl - 1) / 3));
+    try { parent.postMessage({ t: 'coin', v: c }, '*'); } catch (e) {}
+    return c;
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.t === 'theme' && d.vars) {
+      var v = d.vars, r = document.documentElement.style;
+      function s(k, x) { if (x) r.setProperty(k, x); }
+      s('--paper', v['--t-panel']); s('--sheet', v['--t-card']); s('--text', v['--t-text']);
+      s('--win', '#5fd69a'); s('--lose', '#ff8a80'); s('--hint', '#ff9a62'); s('--star', '#ffc443');
+      s('--muted', v['--t-muted']); s('--ink', v['--t-accent']);
+      r.setProperty('--line', 'color-mix(in srgb, var(--text) 20%, transparent)');
+      r.setProperty('--ink-dim', 'color-mix(in srgb, var(--ink) 45%, var(--sheet))');
+      r.colorScheme = 'dark';
+    }
+  });
+
+
+  function celebrate() {
+    cells.forEach(function (el, i) {
+      el.style.setProperty('--d', ((Math.floor(i / C) + (i % C)) * 30) + 'ms');
+      el.classList.remove('wave'); void el.offsetWidth; el.classList.add('wave');
+    });
+    [523, 659, 784, 1047].forEach(function (f, k) { beep(f, 0.18, 'triangle', k * 0.09); });
+    buzz([30, 40, 30]);
+  }
+
+  function showBanner(lvl, st, hot) {
+    var b = $('banner');
+    b.innerHTML = 'Level ' + lvl + ' • <span class="s">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span>' + (hot ? ' • 🔥 ' + hot : '');
+    b.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { b.classList.remove('show'); }, 1500);
+  }
+
+  function retry() {
+    loadGrid(start); assisted = true;
+    setMsg('Retry. ' + budget + ' taps.');
+    beep(330, 0.08); buzz(10);
+  }
+
+  function tap(i, user) {
+    if (user && won) return;
+    if (user && isLost()) { retry(); return; }
+    if (user && !t0) t0 = Date.now();
+    var set = neighbors(i);
+    set.forEach(function (k) { grid[k] ^= 1; });
+    if (user) history.push(i);
+    hintIdx = -1;
+    var ones = count(grid);
+    if (user) {
+      beep(noteFreq(history.length - 1), 0.12, 'triangle'); buzz(8);
+      if (ones === 0) {
+        won = true; finalMs = Date.now() - t0;
+        var n = history.length, st = n <= par ? 3 : (n <= par + 2 ? 2 : 1);
+        var perfect = n <= par && !assisted;
+        streak = perfect ? streak + 1 : 0;
+        totalStars += st; bestLevel = Math.max(bestLevel, level); save();
+        var paid = payout(st, level, assisted);
+        var s = '<span class="stars" aria-hidden="true">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span><span class="sr">' + st + ' of 3 stars. </span>';
+        setMsg(s + ' Level ' + level + ' cleared in ' + n + ' taps (minimum ' + par + ') and ' + fmt(finalMs) + '.', 'win');
+        render(set); celebrate();
+        showBanner(level, st, streak >= 2 ? streak : 0);
+        clearTimeout(advTimer);
+        advTimer = setTimeout(function () { if (!won) return; level += 1; loadGrid(makeGrid(level)); }, 850);
+        return;
+      }
+      if (isLost()) {
+        streak = 0; save();
+        setMsg('Out of taps. Tap the board to retry, or undo.', 'lose');
+        beep(150, 0.35, 'sawtooth'); buzz(120);
+      } else {
+        setMsg(ones + ' ones left. ' + (budget - history.length) + ' taps to go.');
+      }
+    }
+    render(set);
+  }
+
+  function loadGrid(g) {
+    clearTimeout(advTimer); assisted = false;
+    cells.forEach(function (el) { el.classList.remove('wave', 'pop'); });
+    grid = g.slice(); start = g.slice(); history = []; hintIdx = -1; won = false;
+    t0 = null; finalMs = 0;
+    par = count(solve(grid) || []);
+    budget = par + slack();
+    setMsg('You have ' + budget + ' taps. Clear all ' + N + ' digits to 0.');
+    render();
+  }
+
+  $('undo').addEventListener('click', function () {
+    if (!history.length || won) return;
+    var i = history.pop();
+    assisted = true;
+    tap(i, false);
+    var ones = count(grid);
+    setMsg(history.length ? ones + ' ones left. ' + (budget - history.length) + ' taps to go.' : 'Back to the start.');
+    render();
+  });
+  $('hint').addEventListener('click', function () {
+    if (won || isLost() || count(grid) === 0) return;
+    var x = solve(grid);
+    if (!x) { setMsg('No solution from here. Restart the grid.', 'lose'); return; }
+    assisted = true;
+    var picks = []; x.forEach(function (v, i) { if (v) picks.push(i); });
+    hintIdx = picks[0];
+    render(); setFocus(hintIdx, true);
+    setMsg('Tap the dashed digit. ' + picks.length + ' tap' + (picks.length === 1 ? '' : 's') + ' left at minimum.');
+  });
+  $('reset').addEventListener('click', function () { var a = assisted || history.length > 0; loadGrid(start); assisted = a; setMsg('Restarted. ' + budget + ' taps.'); });
+  $('sound').addEventListener('click', function () {
+    soundOn = !soundOn; $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; save();
+    if (soundOn) beep(440, 0.08);
+  });
+  $('next').addEventListener('click', function () {
+    if (won) level += 1;
+    loadGrid(makeGrid(level));
+  });
+
+  function persist() {
+    try {
+      var snap = won ? { level: level + 1 } : { grid: grid, start: start, history: history, level: level, size: R, assisted: assisted };
+      localStorage.setItem('inkbits-save', JSON.stringify(snap));
+    } catch (e) {}
+    try {
+      window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(function () {
+        return { grid: grid, start: start, history: history, level: level, size: R, assisted: assisted };
+      });
+    } catch (e) {}
+  }
+
+  function readSave() {
+    try {
+      var d = JSON.parse(localStorage.getItem('inkbits-save') || 'null');
+      if (!d || !d.level) return null;
+      if (d.grid && (!d.size || d.grid.length !== d.size * d.size || !d.start || d.start.length !== d.grid.length || !d.history)) return { level: d.level };
+      return d;
+    } catch (e) { return null; }
+  }
+
+  function begin(data) {
+    if (!(data && data.grid)) data = readSave() || data;
+    build(); load();
+    function openTut() { $('tut').hidden = false; $('tutclose').focus(); }
+    function closeTut() {
+      $('tut').hidden = true;
+      try { localStorage.setItem('inkbits-seen', '1'); } catch (e) {}
+    }
+    $('tutclose').addEventListener('click', closeTut);
+    $('howto').addEventListener('click', openTut);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!$('tut').hidden) closeTut();
+    });
+    var seen = false;
+    try { seen = localStorage.getItem('inkbits-seen') === '1'; } catch (e) {}
+    if (!seen) openTut();
+    updateBar();
+    $('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
+    var sz = data && data.grid ? Math.round(Math.sqrt(data.grid.length)) : 0;
+    if (sz < 3 || sz > 5 || sz * sz !== (data && data.grid ? data.grid.length : 0) || !data.start || data.start.length !== data.grid.length) data = data && { level: data.level };
+    if (data && data.grid && data.start && data.history) {
+      setSize(sz); assisted = !!data.assisted; level = data.level || 1; grid = data.grid; start = data.start; history = data.history;
+      par = count(solve(start) || []); budget = par + slack(); hintIdx = -1; won = false;
+      if (history.length) t0 = Date.now();
+      setMsg(count(grid) + ' ones left. ' + Math.max(0, budget - history.length) + ' taps to go.');
+      render();
+    } else {
+      level = (data && data.level) || 1; loadGrid(makeGrid(level));
+    }
+    bestLevel = Math.max(bestLevel, level - 1);
+    setInterval(tickTime, 500);
+    fitDigits();
+    window.addEventListener('resize', fitDigits);
+    if (window.ResizeObserver) new ResizeObserver(fitDigits).observe(boardEl);
+  }
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.ready) hot.ready(begin); else begin(hot && hot.data);
+})();
+</script>
+
+<script>
+/* Dialog focus management: background goes inert while a dialog is open; focus returns to the opener. */
+(function () {
+  var dlgs = ['tut'].map(function (id) { return document.getElementById(id); });
+  var last = null;
+  function anyOpen() { return dlgs.some(function (d) { return !d.hidden; }); }
+  document.addEventListener('click', function (e) { if (!anyOpen()) { var b = e.target.closest && e.target.closest('button'); if (b) last = b; } }, true);
+  document.addEventListener('focusin', function (e) { if (!anyOpen() && e.target.closest && e.target.closest('button')) last = e.target; });
+  var was = false;
+  new MutationObserver(function () {
+    var open = anyOpen();
+    Array.prototype.forEach.call(document.querySelectorAll('main > *'), function (el) {
+      if (el.classList.contains('tut')) return;
+      if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+    });
+    if (was && !open) { var t = (last && last.isConnected && !last.disabled) ? last : document.getElementById('c0'); if (t) t.focus({ preventScroll: true }); }
+    was = open;
+  }).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+})();
+
+</script>
+
+</body></html>

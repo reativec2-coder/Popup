@@ -56,7 +56,6 @@ function ingest(r,o){o=o||{};var id=r.id;if(seenIds[id])return false;seenIds[id]
  if(id>maxId){maxId=id;try{localStorage.setItem('pn_last',String(id))}catch(e){}}
  var mine=!!o.mine||isMe(r.from_name),to=r.to_name||'Everyone';
  if(!mine&&to!=='Everyone'&&!isMe(to))return false;
- if(/^\u2694/u.test(String(r.body||''))&&/coin duel/i.test(String(r.body||''))){if(!mine&&!(o&&o.hist)&&window.PCDuels&&PCDuels.ping){try{PCDuels.ping(r.from_name)}catch(e){}}return true}
  if(/^\u{1F381} /u.test(String(r.body||''))){var gO=!!o.hist&&(lastSeen<0||id<=lastSeen);if(!mine&&!gO&&window.PCGifts&&PCGifts.received){try{PCGifts.received(r.body,r.from_name)}catch(e){}}return true}if(!ST[r.style])return false;var c=r.coins|0;var PX=parse(r.body);if(PX.rx){addReact(PX.rx,r.from_name);return true}
  if(mine)sentUp(id,to,r.body,r.style,c,r.created_at||Date.now(),!!r.opened_at);
  if(!stats[r.from_name])stats[r.from_name]={n:0,p:0};stats[r.from_name].n++;stats[r.from_name].p+=c;
@@ -78,7 +77,7 @@ function loop(){clearTimeout(loopT);loopT=setTimeout(function(){pull().then(func
 function bump(){gap=3000;loop()}
 function startSync(){if(synced)return;synced=true;loadContacts();try{regEmail()}catch(e){}try{loadFriends()}catch(e){}pull().then(loop);document.addEventListener('visibilitychange',function(){if(!document.hidden)bump()})}
 function gUi(){$('gate').hidden=!!(AUTH||GUEST);profUi()}
-var GAMES={stride:{src:'game.html',name:'Stride',ico:'🌴',d:'Run, jump and grab coins',hint:'Run, jump and grab coins. Coins are your points: spend them on notes in Chat or on new runners in the shop. They are hard to earn, so spend wisely.'},ink:{src:'ink.html',name:'Ink Ball',ico:'🖊️',d:'Draw lines to keep the ball rolling',hint:'Touch and drag to draw lines under the ball so it never falls. Catch ink dots to refill your ink and grab coins on the way. Watch out for the red blots, and grab blue gems for bonus coins. Tap 🕹️ to switch games.'},fall:{src:'freefall.html',name:'Free Fall',ico:'🍂',d:'Draw vines to steer a falling seed',hint:'Draw vines under the falling seed to steer it past the hazards. Catch the coins on the way down: every coin goes straight into your wallet. Grab shields, slow-mo and ink refills. Tap 🕹️ to switch games.'},rust:{src:'rustflow.html',name:'Rust & Flow',ico:'🔧',d:'Rotate pipes to connect the flow',hint:'Rotate the pipes so the water flows from start to finish. Every new level you clear pays coins into your wallet, and later levels pay more. Tap 🕹️ to switch games.'}};
+var GAMES={stride:{src:'game.html',name:'Stride',ico:'🌴',d:'Run, jump and grab coins',hint:'Run, jump and grab coins. Coins are your points: spend them on notes in Chat or on new runners in the shop. They are hard to earn, so spend wisely.'},ink:{src:'ink.html',name:'Ink Ball',ico:'🖊️',d:'Draw lines to keep the ball rolling',hint:'Touch and drag to draw lines under the ball so it never falls. Catch ink dots to refill your ink and grab coins on the way. Watch out for the red blots, and grab blue gems for bonus coins. Tap 🕹️ to switch games.'},fall:{src:'freefall.html',name:'Free Fall',ico:'🍂',d:'Draw vines to steer a falling seed',hint:'Draw vines under the falling seed to steer it past the hazards. Catch the coins on the way down: every coin goes straight into your wallet. Grab shields, slow-mo and ink refills. Tap 🕹️ to switch games.'},bits:{src:'inkbits.html',name:'Inkbits',ico:'🔢',d:'Tap digits to clear every 1',hint:'Tap a digit and it flips along with the four digits touching it. Clear every 1 before you run out of taps. Fewer taps earn more stars, and every level you clear pays coins into your wallet. Hints and retries pay less. Tap 🕹️ to switch games.'},rust:{src:'rustflow.html',name:'Rust & Flow',ico:'🔧',d:'Rotate pipes to connect the flow',hint:'Rotate the pipes so the water flows from start to finish. Every new level you clear pays coins into your wallet, and later levels pay more. Tap 🕹️ to switch games.'}};
 var curG='stride';try{curG=localStorage.getItem('pn_game')||'stride'}catch(e){}if(!GAMES[curG])curG='stride';
 function loadGame(){var g=GAMES[curG];if(gf.getAttribute('src')!==g.src)gf.src=g.src;var h=$('ghint');if(h)h.textContent=g.hint}
 var gp=document.createElement('div');gp.id='gpick';gp.hidden=true;gp.setAttribute('style','position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:60;width:min(300px,calc(100vw - 20px));padding:10px;border-radius:16px;background:var(--p-panel,#fff);color:var(--p-text,#111);box-shadow:0 10px 30px rgba(0,0,0,.35)');
@@ -127,7 +126,7 @@ try{if(!localStorage.getItem('pn_tip'))setTimeout(function(){if(!$('gate').hidde
 
 function toGame(m){try{gf.contentWindow.postMessage(m,'*')}catch(e){}}
 function pauseGame(){toGame({t:'pause'})}
-window.addEventListener('message',function(e){if(e.source!==gf.contentWindow)return;var d=e.data||{};if(d.t==='w'){var pv=pts;pts=d.v|0;wal(false);if(pts>pv&&window.gdcAdd)gdcAdd(Math.min(60,pts-pv))}else if(d.t==='coin'&&(curG==='ink'||curG==='fall'||curG==='rust')){var n=Math.max(0,Math.min(curG==='rust'?300:5,d.v|0));if(n){pts+=n;wal(true);if(window.gdcAdd)gdcAdd(n)}}});
+window.addEventListener('message',function(e){if(e.source!==gf.contentWindow)return;var d=e.data||{};if(d.t==='w'){var pv=pts;pts=d.v|0;wal(false);if(pts>pv&&window.gdcAdd)gdcAdd(Math.min(60,pts-pv))}else if(d.t==='coin'&&(curG==='ink'||curG==='fall'||curG==='rust'||curG==='bits')){var n=Math.max(0,Math.min(curG==='rust'?300:(curG==='bits'?6:5),d.v|0));if(n){pts+=n;wal(true);if(window.gdcAdd)gdcAdd(n)}}});
 if(AUTH||GUEST)loadGame();
 
 /* ---- Chat ---- */
@@ -603,7 +602,7 @@ function cst(){var s={};try{s=JSON.parse(localStorage.getItem(CK)||'{}')||{}}cat
 function csave(s){try{localStorage.setItem(CK,JSON.stringify(s))}catch(e){}}
 function backfill(){var s=cst(),ch=false;msgs.forEach(function(m){if(m.st&&ST[m.st]&&!s.u[m.st]){s.u[m.st]=1;ch=true}});if(ch)csave(s);return s}
 var UNLOCK_COINS=3;
-function unlock(k,hist){if(!ST[k])return;if(1){var s0=cst();if(!s0.u[k]){s0.u[k]=1;csave(s0)}return}var s=cst();if(s.u[k])return;s.u[k]=1;csave(s);
+function unlock(k,hist){if(!ST[k])return;var s=cst();if(s.u[k])return;s.u[k]=1;csave(s);
  if(hist||!s.ready)return;
  pts+=UNLOCK_COINS;wal(true);toGame({t:'set',v:pts});toast('📚 New style unlocked: '+ST[k][0]+' '+ST[k][1]+' · +'+UNLOCK_COINS+' 🪙');cUi()}
 // the first run only records what you already have, so old notes don't pay out
@@ -666,8 +665,8 @@ function openSwipe(){
 
 /* ---------- Buttons in the inbox ---------- */
 function ensureBtns(){var home=$('ib-home');if(!home||$('xsw'))return;var d=document.createElement('div');d.className='xbtns';
- d.innerHTML='<button type="button" id="xsw">▶ Swipe notes</button>';
- var ref=$('ithreads');home.insertBefore(d,ref);$('xsw').onclick=openSwipe}
+ d.innerHTML='<button type="button" id="xsw">▶ Swipe notes</button><button type="button" id="xcoll">📚 Collection</button>';
+ var ref=$('ithreads');home.insertBefore(d,ref);$('xsw').onclick=openSwipe;$('xcoll').onclick=openColl}
 function swUi(){ensureBtns();var b=$('xsw');if(!b)return;var n=swItems().filter(function(m){return !m.seen}).length;b.textContent='▶ Swipe notes'+(n?' ('+n+' new)':'');cUi()}
 var _ib2=ibUi;ibUi=function(){_ib2.apply(this,arguments);try{swUi()}catch(e){}};
 setTimeout(function(){try{swUi()}catch(e){}},500);
