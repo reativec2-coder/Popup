@@ -342,7 +342,7 @@ $('rx').onclick=function(){replyTo=null;rbar()};
 
 /* drawing */
 var DS=[],dcol=0,dsz=0,dcur=null,dcv=$('dcv'),dg=dcv.getContext('2d');
-function dUi(){var n=dlen(DS),ink=n?inkCoins(n):0,st=ST[style][2];$('inkfill').style.width=Math.min(100,n/DMAX*100)+'%';$('dcost').textContent='Ink '+ink+' + style '+st+' = '+(ink+st)+' 🪙';$('dsend').textContent='Send · '+(ink+st)+' 🪙';dcv.style.background=hue||CARD[style];drawS(dg,640,DS)}
+function dUi(){var n=dlen(DS),ink=n?inkCoins(n):0,st=ST[style][2];$('inkfill').style.width=Math.min(100,n/DMAX*100)+'%';$('dcost').textContent='Ink '+ink+' + style '+st+' = '+(ink+st)+' 🪙';$('dsend').textContent='Send · '+(ink+st)+' 🪙';dcv.style.background=hue||CARDCOL[style]||'#fff';drawS(dg,640,DS)}
 Object.keys(ST).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=ST[k][0]+' '+ST[k][1]+' · '+ST[k][2];$('dst').appendChild(o)});
 $('dst').onchange=function(){style=this.value;styleBtns();costUi();dUi()};
 PAL.forEach(function(c,i){var e=document.createElement('i');e.style.background=c;if(!i)e.className='on';e.onclick=function(){dcol=i;[].forEach.call($('dpal').children,function(x){x.classList.remove('on')});e.classList.add('on')};$('dpal').appendChild(e)});
@@ -665,8 +665,8 @@ function openSwipe(){
 
 /* ---------- Buttons in the inbox ---------- */
 function ensureBtns(){var home=$('ib-home');if(!home||$('xsw'))return;var d=document.createElement('div');d.className='xbtns';
- d.innerHTML='<button type="button" id="xsw">▶ Swipe notes</button><button type="button" id="xcoll">📚 Collection</button>';
- var ref=$('ithreads');home.insertBefore(d,ref);$('xsw').onclick=openSwipe;$('xcoll').onclick=openColl}
+ d.innerHTML='<button type="button" id="xsw" style="width:100%">▶ Swipe notes</button>';
+ var ref=$('ithreads');home.insertBefore(d,ref);$('xsw').onclick=openSwipe}
 function swUi(){ensureBtns();var b=$('xsw');if(!b)return;var n=swItems().filter(function(m){return !m.seen}).length;b.textContent='▶ Swipe notes'+(n?' ('+n+' new)':'');cUi()}
 var _ib2=ibUi;ibUi=function(){_ib2.apply(this,arguments);try{swUi()}catch(e){}};
 setTimeout(function(){try{swUi()}catch(e){}},500);

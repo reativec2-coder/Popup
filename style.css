@@ -1,7 +1,7 @@
 :root{--bg:#fff8ec;--ink:#1d1b3a;--card:#fff;--red:#ff5a4f;--sun:#ffcf4a;--mint:#2fc58a;--sky:#4aa3ff;--mute:#6b6890;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17152e;--ink:#fff3dc;--card:#26234a;--mute:#a9a5d6}}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;max-width:560px;margin:0 auto;padding:12px}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font-size:1.5rem;margin:0}
