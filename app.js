@@ -324,7 +324,9 @@ function dlen(S){var n=S.length?S.length-1:0;S.forEach(function(k){n+=1+2*k.p.le
 function inkCoins(n){return Math.max(1,Math.ceil(n/6))}
 function parse(b){var m=String(b||'').match(RX),d=m[2]?dec(m[2]):null,tx=m[3],k=/^\[\[k:(\d{10,14})(?::(\d{1,2}):(\d{2}):(\d{4})(\d{2})(\d{2}))?\]\]$/.exec(String(tx).trim()),tm=0,tk=null;if(k&&!d){tm=+k[1];tx='';if(k[2]!=null&&+k[2]<24&&+k[3]<60)tk={h:+k[2],m:+k[3],y:+k[4],mo:+k[5],d:+k[6]}}return{rp:m[1]?+m[1]:0,dr:d&&d.length?d:null,tm:tm,tk:tk,text:tx}}
 function bodyCost(P){return P.tm?(P.tk?tPrice(P.tk.h,P.tk.m):5):P.dr?inkCoins(dlen(P.dr)):P.im?8:cost(P.text)}
-function drawS(g,W,S){var u=W/64;g.clearRect(0,0,W,W);g.lineCap=g.lineJoin='round';S.forEach(function(k){g.strokeStyle=g.fillStyle=PAL[k.c]||'#111';var w=u*(k.s?2.6:1.2);g.lineWidth=w;var p=k.p.map(function(a){return[(a[0]+.5)*u,(a[1]+.5)*u]});g.beginPath();if(p.length===1){g.arc(p[0][0],p[0][1],w/2,0,6.3);g.fill();return}g.moveTo(p[0][0],p[0][1]);for(var i=1;i<p.length-1;i++)g.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);g.lineTo(p[p.length-1][0],p[p.length-1][1]);g.stroke()})}
+function smp(p){for(var t=0;t<2;t++){if(p.length<3)return p;var q=[p[0]];for(var i=1;i<p.length-1;i++)q.push([(p[i-1][0]+2*p[i][0]+p[i+1][0])/4,(p[i-1][1]+2*p[i][1]+p[i+1][1])/4]);q.push(p[p.length-1]);p=q}return p}
+var dfl=null;function gpf(ev){var r=dcv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width*64-.5,(ev.clientY-r.top)/r.height*64-.5]}function gpq(f){return[Math.max(0,Math.min(63,Math.round(f[0]))),Math.max(0,Math.min(63,Math.round(f[1])))]}
+function drawS(g,W,S){var u=W/64;g.clearRect(0,0,W,W);g.lineCap=g.lineJoin='round';S.forEach(function(k){g.strokeStyle=g.fillStyle=PAL[k.c]||'#111';var w=u*(k.s?2.6:1.2);g.lineWidth=w;var p=k.p.map(function(a){return[(a[0]+.5)*u,(a[1]+.5)*u]});p=smp(p);g.beginPath();if(p.length===1){g.arc(p[0][0],p[0][1],w/2,0,6.3);g.fill();return}g.moveTo(p[0][0],p[0][1]);for(var i=1;i<p.length-1;i++)g.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);g.lineTo(p[p.length-1][0],p[p.length-1][1]);g.stroke()})}
 function heartBody(){var p=[];for(var i=0;i<=28;i++){var t=i/28*6.2832,x=16*Math.pow(Math.sin(t),3),y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);p.push([Math.round(32+x*1.5),Math.round(30-y*1.5)])}return '[[d:'+enc([{c:1,s:1,p:p}])+']]'}
 
 /* replies */
@@ -347,8 +349,8 @@ Object.keys(ST).forEach(function(k){var o=document.createElement('option');o.val
 $('dst').onchange=function(){style=this.value;styleBtns();costUi();dUi()};
 PAL.forEach(function(c,i){var e=document.createElement('i');e.style.background=c;if(!i)e.className='on';e.onclick=function(){dcol=i;[].forEach.call($('dpal').children,function(x){x.classList.remove('on')});e.classList.add('on')};$('dpal').appendChild(e)});
 function gpt(ev){var r=dcv.getBoundingClientRect();return[Math.max(0,Math.min(63,Math.floor((ev.clientX-r.left)/r.width*64))),Math.max(0,Math.min(63,Math.floor((ev.clientY-r.top)/r.height*64)))]}
-dcv.onpointerdown=function(ev){ev.preventDefault();if(dlen(DS)+4>DMAX){toast('Out of ink 🖊️');return}try{dcv.setPointerCapture(ev.pointerId)}catch(e){}dcur={c:dcol,s:dsz,p:[gpt(ev)]};DS.push(dcur);dUi()};
-dcv.onpointermove=function(ev){if(!dcur)return;var q=gpt(ev),l=dcur.p[dcur.p.length-1];if(q[0]===l[0]&&q[1]===l[1])return;if(dlen(DS)+2>DMAX){dcur=null;toast('Out of ink 🖊️');return}dcur.p.push(q);dUi()};
+dcv.onpointerdown=function(ev){ev.preventDefault();try{dcv.setPointerCapture(ev.pointerId)}catch(e){}dfl=gpf(ev);dcur={c:dcol,s:dsz,p:[gpq(dfl)]};DS.push(dcur);dUi()};
+dcv.onpointermove=function(ev){if(!dcur)return;var rf=gpf(ev);dfl=[dfl[0]+(rf[0]-dfl[0])*.45,dfl[1]+(rf[1]-dfl[1])*.45];var q=gpq(dfl),l=dcur.p[dcur.p.length-1];if(q[0]===l[0]&&q[1]===l[1])return;dcur.p.push(q);dUi()};
 dcv.onpointerup=dcv.onpointercancel=function(){dcur=null};
 $('dsz').onclick=function(){dsz=dsz?0:1;this.textContent='Brush: '+(dsz?'thick':'thin')};
 $('dundo').onclick=function(){DS.pop();dUi()};$('dclr').onclick=function(){DS=[];dUi()};$('dx').onclick=function(){$('dsheet').hidden=true};
