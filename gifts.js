@@ -114,12 +114,15 @@
     Promise.all([
       sb('rpc/pn_gift_profile', { p_dev: DEV }),
       sb('rpc/pn_gift_board', {}),
-      sb('rpc/pn_gift_log', { p_dev: DEV })
+      sb('rpc/pn_gift_log', { p_dev: DEV }),
+      Promise.resolve(sb('rpc/pn_public_profile', { p_name: uname, p_dev: DEV })).catch(function () { return {}; })
     ]).then(function (a) {
-      var p = one(a[0]) || {}, board = a[1] || [], log = a[2] || [];
+      var p = one(a[0]) || {}, board = a[1] || [], log = a[2] || [], pub = one(a[3]) || {};
+      var total = (p.r_score | 0) + (pub.r_received | 0);
       var h =
-        '<div style="text-align:center;margin:4px 0 12px"><div style="font-size:12px;opacity:.7;font-weight:700">GIFT SCORE</div>' +
-        '<div style="font-size:44px;font-weight:900;line-height:1.1;color:#f59e0b">🏆 ' + n(p.r_score) + '</div>' +
+        '<div style="text-align:center;margin:4px 0 12px"><div style="font-size:12px;opacity:.7;font-weight:700">PLAYCHAT SCORE</div>' +
+        '<div style="font-size:44px;font-weight:900;line-height:1.1;color:#f59e0b">⭐ ' + n(total) + '</div>' +
+        '<div style="font-size:12px;opacity:.75">🏆 ' + n(p.r_score) + ' from gifts · ⭐ ' + n(pub.r_received) + ' from coins spent on you</div>' +
         '<div style="opacity:.8">' + (p.r_gifts_recv ? 'Rank #' + n(p.r_rank) + ' · ' + n(p.r_gifts_recv) + ' gift' + (p.r_gifts_recv == 1 ? '' : 's') + ' received' : 'No gifts received yet') + '</div></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
           box('Wallet', n(p.r_balance) + ' 🪙') +
@@ -162,6 +165,27 @@
     b.onclick = open;
     f.parentNode.insertBefore(b, f.nextSibling);
   }
+
+  /* ---------- pop-up the friend sees when a gift arrives (app.js calls PCGifts.received) ---------- */
+  var shown = {};
+  function received(body, from) {
+    var t = String(body || '').replace(/^\uD83C\uDF81 /, '').split(' \u00b7 ');
+    var key = t.join('|') + '|' + from; if (shown[key] && Date.now() - shown[key] < 4000) return; shown[key] = Date.now();
+    var name = t[0] || 'a gift', tier = '', col = '#f59e0b';
+    Object.keys(TIERS).forEach(function (k) { if ((t[1] || '').indexOf(TIERS[k].n) === 0) { tier = TIERS[k].n; col = TIERS[k].c; } });
+    var o = document.createElement('div');
+    o.setAttribute('style', 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px');
+    o.innerHTML = '<div style="max-width:320px;width:100%;text-align:center;background:#1b1a33;color:#fff;border:3px solid ' + col + ';border-radius:24px;padding:22px 16px;font:700 15px -apple-system,BlinkMacSystemFont,sans-serif">' +
+      '<div style="font-size:13px;opacity:.8">\uD83C\uDF81 A gift for you</div>' +
+      '<div style="font-size:26px;font-weight:900;margin:8px 0">' + esc(name) + '</div>' +
+      (tier ? '<div style="font-size:12px;font-weight:800;color:' + col + ';text-transform:uppercase;letter-spacing:.5px">' + tier + '</div>' : '') +
+      '<div style="margin:10px 0 14px">from <b>' + esc(String(from || 'a friend')) + '</b></div>' +
+      '<div style="font-size:12px;opacity:.7">See it in your \uD83C\uDFC6 Gift wall \u00b7 tap to close</div></div>';
+    o.onclick = function () { o.remove(); };
+    document.body.appendChild(o);
+    setTimeout(function () { if (o.parentNode) o.remove(); }, 8000);
+  }
+  window.PCGifts = { open: open, profile: profile, received: received };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
 })();
