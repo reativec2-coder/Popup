@@ -346,9 +346,9 @@ function dUi(){var n=dlen(DS),ink=n?inkCoins(n):0,st=ST[style][2];$('inkfill').s
 Object.keys(ST).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=ST[k][0]+' '+ST[k][1]+' · '+ST[k][2];$('dst').appendChild(o)});
 $('dst').onchange=function(){style=this.value;styleBtns();costUi();dUi()};
 PAL.forEach(function(c,i){var e=document.createElement('i');e.style.background=c;if(!i)e.className='on';e.onclick=function(){dcol=i;[].forEach.call($('dpal').children,function(x){x.classList.remove('on')});e.classList.add('on')};$('dpal').appendChild(e)});
-function gp(ev){var r=dcv.getBoundingClientRect();return[Math.max(0,Math.min(63,Math.floor((ev.clientX-r.left)/r.width*64))),Math.max(0,Math.min(63,Math.floor((ev.clientY-r.top)/r.height*64)))]}
-dcv.onpointerdown=function(ev){ev.preventDefault();if(dlen(DS)+4>DMAX){toast('Out of ink 🖊️');return}try{dcv.setPointerCapture(ev.pointerId)}catch(e){}dcur={c:dcol,s:dsz,p:[gp(ev)]};DS.push(dcur);dUi()};
-dcv.onpointermove=function(ev){if(!dcur)return;var q=gp(ev),l=dcur.p[dcur.p.length-1];if(q[0]===l[0]&&q[1]===l[1])return;if(dlen(DS)+2>DMAX){dcur=null;toast('Out of ink 🖊️');return}dcur.p.push(q);dUi()};
+function gpt(ev){var r=dcv.getBoundingClientRect();return[Math.max(0,Math.min(63,Math.floor((ev.clientX-r.left)/r.width*64))),Math.max(0,Math.min(63,Math.floor((ev.clientY-r.top)/r.height*64)))]}
+dcv.onpointerdown=function(ev){ev.preventDefault();if(dlen(DS)+4>DMAX){toast('Out of ink 🖊️');return}try{dcv.setPointerCapture(ev.pointerId)}catch(e){}dcur={c:dcol,s:dsz,p:[gpt(ev)]};DS.push(dcur);dUi()};
+dcv.onpointermove=function(ev){if(!dcur)return;var q=gpt(ev),l=dcur.p[dcur.p.length-1];if(q[0]===l[0]&&q[1]===l[1])return;if(dlen(DS)+2>DMAX){dcur=null;toast('Out of ink 🖊️');return}dcur.p.push(q);dUi()};
 dcv.onpointerup=dcv.onpointercancel=function(){dcur=null};
 $('dsz').onclick=function(){dsz=dsz?0:1;this.textContent='Brush: '+(dsz?'thick':'thin')};
 $('dundo').onclick=function(){DS.pop();dUi()};$('dclr').onclick=function(){DS=[];dUi()};$('dx').onclick=function(){$('dsheet').hidden=true};
