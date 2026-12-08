@@ -126,7 +126,7 @@ try{if(!localStorage.getItem('pn_tip'))setTimeout(function(){if(!$('gate').hidde
 
 function toGame(m){try{gf.contentWindow.postMessage(m,'*')}catch(e){}}
 function pauseGame(){toGame({t:'pause'})}
-window.addEventListener('message',function(e){if(e.source!==gf.contentWindow)return;var d=e.data||{};if(d.t==='w'){var pv=pts;pts=d.v|0;wal(false);if(pts>pv&&window.gdcAdd)gdcAdd(Math.min(60,pts-pv))}else if(d.t==='coin'&&(curG==='ink'||curG==='fall'||curG==='rust'||curG==='bits')){var n=Math.max(0,Math.min(curG==='rust'?300:(curG==='bits'?6:5),d.v|0));if(n){pts+=n;wal(true);if(window.gdcAdd)gdcAdd(n)}}});
+window.addEventListener('message',function(e){if(e.source!==gf.contentWindow)return;var d=e.data||{};if(d.t==='w'){var pv=pts;pts=d.v|0;wal(false);if(pts>pv&&window.gdcAdd)gdcAdd(Math.min(60,pts-pv))}else if(d.t==='coin'&&(curG==='ink'||curG==='fall'||curG==='rust'||curG==='bits')){var n=Math.max(0,Math.min(curG==='rust'?300:(curG==='bits'?40:5),d.v|0));if(n){pts+=n;wal(true);if(window.gdcAdd)gdcAdd(n)}}});
 if(AUTH||GUEST)loadGame();
 
 /* ---- Chat ---- */

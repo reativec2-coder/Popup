@@ -426,7 +426,8 @@ button.btn.primary { background: var(--ink); color: var(--paper); border-color: 
   function updateBar() {}
   function pushScore() {}
   function payout(st, lvl, helped) {
-    var c = helped ? 1 : st + Math.min(3, Math.floor((lvl - 1) / 3));
+    var c = st * 5 + Math.min(15, lvl - 1);
+    if (helped) c = Math.max(2, Math.ceil(c / 2));
     try { parent.postMessage({ t: 'coin', v: c }, '*'); } catch (e) {}
     return c;
   }
@@ -454,9 +455,9 @@ button.btn.primary { background: var(--ink); color: var(--paper); border-color: 
     buzz([30, 40, 30]);
   }
 
-  function showBanner(lvl, st, hot) {
+  function showBanner(lvl, st, hot, coins) {
     var b = $('banner');
-    b.innerHTML = 'Level ' + lvl + ' • <span class="s">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span>' + (hot ? ' • 🔥 ' + hot : '');
+    b.innerHTML = 'Level ' + lvl + ' • <span class="s">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span>' + (hot ? ' • 🔥 ' + hot : '') + (coins ? ' • +' + coins + ' 🪙' : '');
     b.classList.add('show');
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(function () { b.classList.remove('show'); }, 1500);
@@ -489,7 +490,7 @@ button.btn.primary { background: var(--ink); color: var(--paper); border-color: 
         var s = '<span class="stars" aria-hidden="true">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span><span class="sr">' + st + ' of 3 stars. </span>';
         setMsg(s + ' Level ' + level + ' cleared in ' + n + ' taps (minimum ' + par + ') and ' + fmt(finalMs) + '.', 'win');
         render(set); celebrate();
-        showBanner(level, st, streak >= 2 ? streak : 0);
+        showBanner(level, st, streak >= 2 ? streak : 0, paid);
         clearTimeout(advTimer);
         advTimer = setTimeout(function () { if (!won) return; level += 1; loadGrid(makeGrid(level)); }, 850);
         return;
