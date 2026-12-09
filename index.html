@@ -72,6 +72,7 @@ html,body{max-width:100%;overflow-x:hidden}
    <div class="xtools" id="xtools"><div class="xrow"><button type="button" id="xmic" class="xbtn">🎤 Record voice</button><button type="button" id="xdisc" class="xbtn xd" hidden aria-label="Discard recording">✕</button></div><div class="xrow"><label class="xlab">⏳ Opens at<input type="datetime-local" id="xcap"></label><label class="xlab">💨 Vanish<select id="xvan"><option value="0">Never</option><option value="3600000">1 hour</option><option value="86400000">24 hours</option><option value="604800000">7 days</option></select></label></div></div>
    <div class="cost" id="cost">0 letters = 0 🪙</div>
    <button class="cta" id="send">Send</button>
+   <div id="appv" style="text-align:center;font-size:11px;opacity:.45;margin-top:6px"></div>
   </div>
  </div>
  <div class="panel" id="p-inbox">
@@ -101,17 +102,9 @@ window.addEventListener('error',function(e){var t=e.target;if(t&&(t.src||t.href)
 window.addEventListener('unhandledrejection',function(e){show('PROMISE ERROR: '+(e.reason&&e.reason.message||e.reason))});
 window.addEventListener('load',function(){setTimeout(function(){var w=document.getElementById('wallet');if(w&&/ pts$/.test(w.textContent))show('app.js did not start (wallet never updated)')},1500)})})();
 </script>
-<script src="app.js?v=22"></script>
-<script src="wallet.js?v=1"></script>
-<script src="gifts.js?v=13"></script>
-<script src="streak.js?v=2"></script>
-<script src="profile.js?v=9"></script>
-<script src="shop.js?v=3"></script>
-<script src="extras.js?v=1"></script>
-<script src="friends.js?v=2"></script>
-<script src="combos.js?v=1"></script>
-<script src="cosmetics.js?v=1"></script>
-<script src="duels.js?v=2"></script>
-<script src="fixes.js?v=1"></script>
-<script src="sw-register.js"></script>
+<script>
+/* ONE version number for every script. Change APP_V (and only this) on each deploy so phones load the new files. */
+var APP_V='24';
+(function(){['app.js', 'wallet.js', 'gifts.js', 'streak.js', 'profile.js', 'shop.js', 'extras.js', 'friends.js', 'combos.js', 'cosmetics.js', 'duels.js', 'fixes.js', 'sw-register.js'].forEach(function(f){document.write('<script src="'+f+'?v='+APP_V+'"><\/script>')});var v=document.getElementById('appv');if(v)v.textContent='App version '+APP_V})();
+</script>
 </body></html>

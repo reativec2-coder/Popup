@@ -7,7 +7,7 @@ var stats={},HITS=[];
 try{pts=parseInt(localStorage.getItem('stride-wallet')||'0',10)||0}catch(e){}
 function save(){try{localStorage.setItem('stride-wallet',String(pts))}catch(e){}}
 function wal(b){$('wallet').textContent=pts+' 🪙';if(b){$('wallet').classList.add('bump');setTimeout(function(){$('wallet').classList.remove('bump')},200)}save();if(window.WL)WL.dirty()}
-function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
+function toast(t){var e=$('toast');e.style.background='';e.style.color='';e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 function confetti(x,y,n){n=n||60;var c=['#f5b82e','#e63946','#2fc58a','#4aa3ff','#ffffff','#ff8a3d'];for(var i=0;i<n;i++){var d=document.createElement('div'),s=6+Math.random()*8;d.className='conf';d.style.cssText='left:'+x+'px;top:'+y+'px;width:'+s+'px;height:'+(i%3?s:s*.5)+'px;border-radius:'+(i%2?'50%':'2px')+';background:'+c[i%6]+';animation-duration:'+(1.1+Math.random()*.8)+'s';var a=Math.random()*6.28,r=120+Math.random()*260;d.style.setProperty('--x',Math.cos(a)*r+'px');d.style.setProperty('--y',(Math.sin(a)*r+120)+'px');document.body.appendChild(d);setTimeout(function(q){q.remove()},2000,d)}}
 function tab(n){['1','2','3'].forEach(function(k){var v=$('v'+k),t=$('t'+k);if(v)v.classList.toggle('on',k==n);if(t)t.classList.toggle('on',k==n)});if(n==3){pauseGame();var fc=$('fc');if(fc&&!fc.getAttribute('src'))fc.src='feelcraft.html'}if(n==2){pauseGame();if(!uname)sub('write');else if(!tab.k){tab.k=1;curTh=null;sub('inbox')}else renderAll()}}
 [1,2,3].forEach(function(n){var b=$('t'+n);if(b)b.onclick=function(){tab(n)}});
@@ -25,10 +25,16 @@ function clearAuth(){AUTH=null;try{localStorage.removeItem('pn_auth')}catch(e){}
 (function(){var h=location.hash;if(h.indexOf('access_token=')>=0){var q={};h.slice(1).split('&').forEach(function(x){var i=x.indexOf('=');q[x.slice(0,i)]=decodeURIComponent(x.slice(i+1))});if(q.access_token)setAuth(q.access_token,q.refresh_token,q.expires_in);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
 function tok(){if(!AUTH)return Promise.resolve(KEY);if(AUTH.exp>Date.now()+60000)return Promise.resolve(AUTH.at);
  return fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:AUTH.rt})}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(j){setAuth(j.access_token,j.refresh_token,j.expires_in);return AUTH.at}).catch(function(e){if(e===400||e===401){clearAuth();gUi()}return KEY})}
+function errToast(t){toast('\u26A0\uFE0F '+t);var e=$('toast');e.style.background='#b3261e';e.style.color='#fff';clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},4200)}
+function sendMsg(err,to){var s=String(err||'');
+ if(/no such person/i.test(s))return 'No one is called \u201C'+String(to||'').slice(0,12)+'\u201D. Check the spelling';
+ if(/slow down/i.test(s))return 'Slow down a little, then try again';
+ if(/not enough coins/i.test(s)){if(window.WL)WL.pull();return 'Not enough coins yet. Run to earn more'}
+ return sendErr(s)}
 function sendErr(e){e=String(e||'').replace(/^\s*Error:\s*/,'');var m=e;try{var j=JSON.parse(e);m=j.message||j.msg||j.error_description||j.hint||e}catch(x){}
  if(/failed to fetch|networkerror|load failed|network request failed/i.test(m))return 'Could not reach the server. Check your internet and try again';
  if(/jwt|expired|unauthor|not authenticated|permission denied/i.test(m))return 'Your sign-in expired. Sign out and sign in again';
- m=m.replace(/\s+/g,' ').slice(0,160);return m?'Could not send: '+m:'Could not send. Please try again'}
+ m=m.replace(/\s+/g,' ').slice(0,160);if(/pgrst|violat|function|column|relation|syntax|http \d|[{<]/i.test(e+' '+m)){try{console.warn('send error:',m)}catch(x){}return 'Something went wrong on our side. Any coins taken were returned. Please try again'}return m?'Could not send: '+m:'Could not send. Please try again'}
 function sb(path,body){return tok().then(function(t){return fetch(SB+'/rest/v1/'+path,{method:body?'POST':'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||('http '+r.status))});return r.json()})}
 function nmStatus(t,ok){var e=$('nmst');e.textContent=t;e.style.color='';e.className='hint '+(ok?'nmok':'nmbad');var g=$('gnst');if(g){g.textContent=t;g.className=ok?'nmok':'nmbad'}var b=$('gstart');if(b)b.disabled=!(ok&&t.charAt(0)==='\u2714')}
 function noName(){if(editNm&&oldNm){uname=oldNm;try{localStorage.setItem('pn_name',oldNm)}catch(e){}clearTimeout(hideT);profUi();return}uname='';try{localStorage.removeItem('pn_name')}catch(e){}clearTimeout(hideT);profUi()}
@@ -131,7 +137,15 @@ window.addEventListener('message',function(e){if(e.source!==gf.contentWindow)ret
 if(AUTH||GUEST)loadGame();
 
 /* ---- Chat ---- */
-function styleBtns(){$('styles').innerHTML='';Object.keys(ST).forEach(function(k){var b=document.createElement('button');b.className=k===style?'on':'';b.style.borderColor=SC[k];b.innerHTML='<span style="font-size:1.25rem;line-height:1.1">'+ST[k][0]+'</span><small style="font-size:.7rem;font-weight:800">'+ST[k][2]+'</small>';b.title=ST[k][1];b.setAttribute('aria-label',ST[k][1]+' effect, '+ST[k][2]+' coins');if(k==='nova')b.classList.add('rarebtn');b.onclick=function(){style=k;styleBtns();costUi()};$('styles').appendChild(b)})}
+var styleTab='all';
+function stTabs(){var t=$('stabs'),host=$('styles');if(!host)return;if(!t){t=document.createElement('div');t.id='stabs';t.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 6px';host.parentNode.insertBefore(t,host)}
+ t.innerHTML='';[['all','\u2728 All effects'],['food','\uD83C\uDF7D\uFE0F Food']].forEach(function(x){var b=document.createElement('button'),on=styleTab===x[0];b.type='button';b.className='drawbtn';b.textContent=x[1];b.style.cssText='width:auto;flex:1;margin:0;font-weight:800;opacity:'+(on?1:.65)+';border-style:'+(on?'solid':'dashed');b.setAttribute('aria-pressed',on?'true':'false');b.onclick=function(){styleTab=x[0];styleBtns()};t.appendChild(b)});
+ if(styleTab==='food'){var h=document.createElement('div');h.style.cssText='flex-basis:100%;font-size:12px;font-weight:700;opacity:.85';h.textContent='Send a food to one friend: it adds \u2B50 PlayChat score to them. Pick a name in \u201CTo\u201D first.';t.appendChild(h);evBanner(t)}}
+function styleBtns(){var host=$('styles');host.innerHTML='';stTabs();var food=styleTab==='food',keys=Object.keys(ST);
+ if(food){keys=keys.filter(function(k){return ITEMS[k]}).sort(function(a,b){return (evMult(b)>1)-(evMult(a)>1)||ST[a][2]-ST[b][2]});host.style.display='grid';host.style.gridTemplateColumns='repeat(3,1fr)'}else{host.style.display='';host.style.gridTemplateColumns=''}
+ keys.forEach(function(k){var b=document.createElement('button');b.className=k===style?'on':'';b.style.borderColor=SC[k];
+  b.innerHTML=food?'<span style="font-size:1.7rem;line-height:1.1">'+ST[k][0]+'</span><small style="font-size:.74rem;font-weight:800;line-height:1.2">'+ST[k][1]+'</small><small style="font-size:.68rem;font-weight:800;opacity:.9">'+ST[k][2]+' \uD83E\uDE99 \u00B7 +'+ISC(k)+' \u2B50'+(evMult(k)>1?' \u00D7'+evMult(k):'')+'</small>':'<span style="font-size:1.25rem;line-height:1.1">'+ST[k][0]+'</span><small style="font-size:.7rem;font-weight:800">'+ST[k][2]+'</small>';
+  b.title=ST[k][1];b.setAttribute('aria-label',ST[k][1]+' effect, '+ST[k][2]+' coins');if(k==='nova')b.classList.add('rarebtn');b.onclick=function(){style=k;styleBtns();costUi()};host.appendChild(b)})}
 function flip(box,sel,key,build){
  var old={};box.querySelectorAll(sel).forEach(function(e){old[e.dataset.k]=e.getBoundingClientRect().top});
  build();
@@ -173,11 +187,48 @@ var NFD={sushi:['🍣','Sushi',52,'#ff7a59','#ffd9cc'],ramen:['🍜','Ramen',44,
 var NF={sushi:{i:'spin',d:'float',o:['🍣','🥢','🍙','🌸'],b:['🍣','🍥','🌸','✨']},ramen:{i:'rise',d:'wob',o:['🍜','🥚','🍥','🔥'],b:['🍥','🥢','✨','💨']},pizza:{i:'drop',d:'toss',o:['🍕','🧀','🍅','🌿'],b:['🧀','🍕','🍅','✨']},burger:{i:'drop',d:'pulse',o:['🍔','🍟','🥤','🥬'],b:['🍟','🍔','🥬','✨']},taco:{i:'slide',d:'wob',o:['🌮','🌶️','🥑','🍋'],b:['🌶️','🥑','🌮','✨']},donut:{i:'slide',d:'pulse',o:['🍩','🍬','🍓','☕'],b:['🍬','🍩','🌈','✨']},boba:{i:'rise',d:'float',o:['🧋','⚫','🍓','💖'],b:['⚫','🧋','💖','✨']},parfait:{i:'rise',d:'pulse',o:['🍨','🍒','🍓','✨'],b:['🍒','🍨','🍓','✨']},steak:{i:'drop',d:'shake',o:['🥩','🔥','🧂','🌿'],b:['🔥','💨','🥩','✨']},cocktail:{i:'pop',d:'wob',o:['🍹','🍋','🍒','🌴'],b:['🍋','🍒','🌴','✨']},fondue:{i:'rise',d:'float',o:['🫕','🧀','🍓','🍞'],b:['🧀','🍓','🍞','✨']},champagne:{i:'pop',d:'wob',o:['🍾','🥂','✨','🎉'],b:['🥂','🎉','🫧','✨']},lobster:{i:'slide',d:'shake',o:['🦞','💎','🍋','🧈'],b:['💎','🦞','🍋','✨']},feast:{i:'spin',d:'pulse',o:['🍽️','🍣','🥩','🦞','🍾','🍰','🍕','🍷'],b:['🍣','🥩','🦞','🍾','🍰','💎','✨']},croissant:{i:'rise',d:'float',o:['🥐','🧈','☕','✨'],b:['🥐','🧈','✨']}};
 Object.keys(NFD).forEach(function(k){var d=NFD[k];ST[k]=[d[0],d[1],d[2]];SC[k]=d[3];CARDCOL[k]=d[4];ITEMS[k]=1;FX[k]=['pop',d[3],NF[k].b,18,1,d[2]>=60?60:30,d[2]>=80?1:0]});
 /* PlayChat score from food items: counted once per received item id, kept per name on this phone */
-function ISC(k){return ST[k]?Math.max(1,Math.round(ST[k][2]/8)):0}
+/* ---- short events (device clock): on set days some foods give extra PlayChat score. Add or edit entries here. days: 0=Sun ... 6=Sat. Test any time with ?event=pizza or ?event=sweet ---- */
+var EVENTS=[
+ {id:'pizza',name:'Pizza Friday',e:'🍕',days:[5],foods:['pizza','burger','taco'],mult:2},
+ {id:'sweet',name:'Sweet Weekend',e:'🍰',days:[6,0],foods:['cake','donut','icecream','parfait','choc','biscuit','croissant'],mult:2}
+];
+function evAt(t){var d=t?new Date(t):new Date();if(isNaN(d))d=new Date();
+ if(!t){var q='';try{q=(location.search.match(/[?&]event=(\w+)/)||[])[1]||''}catch(e){}if(q)for(var j=0;j<EVENTS.length;j++)if(EVENTS[j].id===q)return EVENTS[j]}
+ var w=d.getDay();for(var i=0;i<EVENTS.length;i++)if(EVENTS[i].days.indexOf(w)>=0)return EVENTS[i];return null}
+function evMult(k,t){var v=evAt(t);return v&&v.foods.indexOf(k)>=0?v.mult:1}
+function evNext(){var n=new Date();for(var i=1;i<=7;i++){var w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i,12).getDay();for(var j=0;j<EVENTS.length;j++)if(EVENTS[j].days.indexOf(w)>=0)return{ev:EVENTS[j],inDays:i}}return null}
+function evFoods(v){return v.foods.map(function(f){return ST[f]?ST[f][0]:''}).join(' ')}
+function evBanner(t){var v=evAt(),n=v?null:evNext(),b=document.createElement('div');
+ if(!v&&!n)return;
+ b.style.cssText='flex-basis:100%;border-radius:14px;padding:8px 10px;font-size:13px;font-weight:800;line-height:1.35;'+(v?'border:3px solid #000;box-shadow:3px 3px 0 #000;color:#000;background:linear-gradient(135deg,#fde047,#fb923c)':'border:2px dashed currentColor;opacity:.85');
+ b.innerHTML=v?v.e+' <b>'+v.name+' is on!</b> '+evFoods(v)+' give <b>\u00D7'+v.mult+' \u2B50</b> score today':n.ev.e+' <b>'+n.ev.name+'</b> '+(n.inDays===1?'starts tomorrow':'is in '+n.inDays+' days')+': '+evFoods(n.ev)+' give \u00D7'+n.ev.mult+' \u2B50';
+ t.appendChild(b)}
+function evHello(){var v=evAt();if(!v)return;var key=v.id+':'+new Date().toDateString();try{if(localStorage.getItem('pc_evseen')===key)return;localStorage.setItem('pc_evseen',key)}catch(e){}
+ toast(v.e+' '+v.name+' is on! '+evFoods(v)+' give \u00D7'+v.mult+' \u2B50 today')}
+function ISCb(k){return ST[k]?Math.max(1,Math.round(ST[k][2]/8)):0}
+function ISC(k,t){return ISCb(k)*evMult(k,t)}
 function iscKey(){return 'pc_isc_'+String(uname||'').toLowerCase()}
 function iscLoad(){try{var d=JSON.parse(localStorage.getItem(iscKey())||'');if(d&&d.ids)return d}catch(e){}return{ids:{},t:0}}
 function iscTotal(){return iscLoad().t|0}
-function iscAdd(r){var k=r.style,to=r.to_name||'Everyone';if(!ITEMS[k]||!ST[k]||isMe(r.from_name)||to==='Everyone'||!isMe(to))return 0;var d=iscLoad();if(d.ids[r.id])return 0;d.ids[r.id]=1;var s=ISC(k);d.t=(d.t|0)+s;try{localStorage.setItem(iscKey(),JSON.stringify(d))}catch(e){}return s}
+function iscBonus(){return iscLoad().b|0}
+function iscAdd(r){var k=r.style,to=r.to_name||'Everyone';if(!ITEMS[k]||!ST[k]||isMe(r.from_name)||to==='Everyone'||!isMe(to))return 0;var d=iscLoad();if(d.ids[r.id])return 0;d.ids[r.id]=1;var s=ISC(k,r.created_at),bx=s-ISCb(k);d.t=(d.t|0)+s;d.b=(d.b|0)+bx;try{localStorage.setItem(iscKey(),JSON.stringify(d))}catch(e){}return s}
+/* ---- two-way fun: answer a received food with the same food in one tap (a normal note, so the server charges it as usual) ---- */
+var BACKTXT='🔁';
+function sendBack(m,btn,c,close){
+ if(pts<c){errToast('Need '+c+' coins to send '+ST[m.st][1]+' back. Run to earn more');return}
+ var w=$('who'),cp=$('xcap'),vn=$('xvan'),a=w.value,b=cp.value,v=vn.value;w.value=m.from;cp.value='';vn.value='0';
+ try{sendBody({body:BACKTXT,c:c,sty:m.st,btn:btn,done:function(){close();setTimeout(function(){cp.value=b;vn.value=v},0)}})}finally{w.value=a;cp.value=b;vn.value=v}}
+function pickBack(m,close){close();$('who').value=m.from;style=m.st;styleTab='food';tab(2);sub('write');styleBtns();costUi();toast('Pick a food for '+m.from)}
+function backBtn(m,close){
+ if(m.mine||!m.dm||!m.from||isMe(m.from)||!ITEMS[m.st])return null;
+ var c=cost(BACKTXT)+ST[m.st][2],w=document.createElement('div'),b=document.createElement('button'),o=document.createElement('button');
+ w.style.cssText='margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:opacity .5s';
+ b.type=o.type='button';
+ b.style.cssText='border:3px solid #000;border-radius:999px;padding:10px 18px;background:#fff;color:#000;box-shadow:3px 3px 0 #000;font-family:inherit;font-weight:900;font-size:15px;line-height:1.2';
+ o.style.cssText='border:0;background:transparent;color:#fff;opacity:.85;text-decoration:underline;font-family:inherit;font-weight:700;font-size:12px;padding:4px 8px';
+ b.textContent='\u21A9 Send '+ST[m.st][0]+' back to '+m.from+' \u00B7 '+c+' 🪙';o.textContent='Pick a different food';
+ b.onclick=function(e){e.stopPropagation();sendBack(m,b,c,close)};o.onclick=function(e){e.stopPropagation();pickBack(m,close)};
+ w.appendChild(b);w.appendChild(o);setTimeout(function(){w.style.opacity=1;w.style.pointerEvents='auto'},1800);return w}
 function itemFx(m,done){
  var k=m.st,E=ST[k][0],ended=false,P0=ST[k][2],T=P0>=80?3:P0>=50?2:P0>=30?1:0,LOOP=RM?1:Infinity;
  var o=document.createElement('div');o.id='itemfx';
@@ -208,12 +259,12 @@ function itemFx(m,done){
  var ban=document.createElement('div');ban.style.cssText='position:relative;overflow:hidden;margin-bottom:4px;padding:4px 14px;border-radius:999px;background:'+TN[1]+';color:#000;border:3px solid #000;box-shadow:3px 3px 0 #000;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:2px;line-height:1.2;opacity:0';ban.textContent=(T===3?'👑 ':'')+TN[0]+(T===3?' 👑':'');
  var sh=document.createElement('div');sh.style.cssText='position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent)';ban.appendChild(sh);
  A(ban,[{transform:'scale(0)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:450,fill:'forwards',easing:'cubic-bezier(.3,1.6,.5,1)'});A(sh,[{transform:'translateX(-150%)'},{transform:'translateX(350%)'}],{duration:1600,delay:600,iterations:LOOP});
- var sc=null;if(m.dm||m.out){sc=document.createElement('div');sc.style.cssText='margin-top:10px;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#000;border:3px solid #000;box-shadow:3px 3px 0 #000;font-family:inherit;font-weight:900;font-size:17px;line-height:1.1;text-align:center;opacity:0';sc.innerHTML='+'+ISC(k)+' ⭐ PlayChat score<div style="font-size:11px;font-weight:800;opacity:.75;margin-top:2px">'+(m.mine?'Added to their score':'Added to your score')+'</div>';
+ var sc=null;if(m.dm||m.out){sc=document.createElement('div');sc.style.cssText='margin-top:10px;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#000;border:3px solid #000;box-shadow:3px 3px 0 #000;font-family:inherit;font-weight:900;font-size:17px;line-height:1.1;text-align:center;opacity:0';var et=m.mine?0:m.t,eb=evMult(k,et)>1?evAt(et):null;sc.innerHTML='+'+ISC(k,et)+' ⭐ PlayChat score<div style="font-size:11px;font-weight:800;opacity:.75;margin-top:2px">'+(m.mine?'Added to their score':'Added to your score')+(eb?' · '+eb.e+' '+eb.name+' ×'+eb.mult:'')+'</div>';
   A(sc,[{opacity:0,transform:'scale(0) rotate(-14deg)'},{opacity:1,transform:'scale(1.25) rotate(4deg)'},{opacity:1,transform:'scale(1) rotate(0)'}],{duration:750,delay:1100,fill:'forwards',easing:'cubic-bezier(.3,1.6,.5,1)'});
   setTimeout(function(){parts(['⭐','✨','🪙'],10);beep('money')},1250)}
  var tx=document.createElement('div');tx.style.cssText='max-width:300px;margin-top:8px;background:#fff;color:#000;border:3px solid #000;border-radius:14px;padding:8px 12px;font-family:inherit;font-weight:700;font-size:15px;line-height:1.35;text-align:center;word-break:break-word;box-shadow:4px 4px 0 #000';tx.textContent=m.text||'';
  var hint=document.createElement('div');hint.style.cssText='margin-top:12px;font-family:inherit;font-weight:700;font-size:12px;line-height:1;opacity:0;transition:opacity .5s';hint.textContent=(m.dm&&!m.mine)?'Tap to close · this note will disappear':'Tap to close';
- o.appendChild(ban);o.appendChild(hd);o.appendChild(st);if(sc)o.appendChild(sc);if(m.text)o.appendChild(tx);o.appendChild(hint);document.body.appendChild(o);
+ o.appendChild(ban);o.appendChild(hd);o.appendChild(st);if(sc)o.appendChild(sc);if(m.text)o.appendChild(tx);var bkb=backBtn(m,function(){end()});if(bkb)o.appendChild(bkb);o.appendChild(hint);document.body.appendChild(o);
  legend();
  /* ---- legendary layer: god rays, shockwaves, sparkles, bursts, rarity-based shake ---- */
  function ring(c,d){var r=document.createElement('div');r.style.cssText='position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:6px solid '+c+';pointer-events:none;opacity:0';st.insertBefore(r,st.firstChild);A(r,[{transform:'scale(.2)',opacity:.95},{transform:'scale(5.5)',opacity:0}],{duration:1300,delay:d,easing:'ease-out'});setTimeout(function(){r.remove()},2800)}
@@ -318,20 +369,21 @@ function contactList(){var a=[],o=$('whoList').options;for(var i=0;i<o.length;i+
 function loadContacts(){if(!uname)return;sb('rpc/pn_contacts',{p_name:uname}).then(function(rows){(rows||[]).forEach(function(r){addWho(r&&r.name?r.name:r)})}).catch(function(){})}
 function sendBody(o){var to=($('who').value||'').trim()||'Everyone',col=hue,btn=o.btn,c=o.c,t=o.body;
  var every=to.toLowerCase()==='everyone',R=every?contactList():[to];
- if(!R.length){toast('No chats yet. Pick a friend in \u201CTo\u201D first');return}
- var tot=c*R.length;if(pts<tot){toast('Need '+tot+' coins to send to '+R.length+' chats');return}
+ if(navigator.onLine===false){errToast('You are offline. Connect to the internet to send');return}
+ if(!R.length){errToast('No chats yet. Pick a friend in \u201CTo\u201D first');return}
+ var tot=c*R.length;if(pts<tot){errToast('Need '+tot+' coins to send to '+R.length+' chat'+(R.length>1?'s':'')+'. Run to earn more');return}
  pts-=tot;if(window.WL)WL.mark(-tot);wal(true);toGame({t:'set',v:pts});btn.disabled=true;
  var ok=0,fail=0,err='',last='';
  var jobs=R.map(function(r){return sb('rpc/pn_send',{p_from:uname,p_dev:DEV,p_to:r,p_body:t,p_style:o.sty,p_coins:c,p_col:col}).then(function(id){ok++;last=r;ingest({id:id,from_name:uname,to_name:r,body:t,style:o.sty,coins:c,col:col},{mine:true})}).catch(function(e){fail++;err=String(e&&e.message||'')})});
  Promise.all(jobs).then(function(){
   if(fail){pts+=c*fail;if(window.WL)WL.mark(c*fail);wal(true);toGame({t:'set',v:pts})}
   if(ok){o.done();replyTo=null;rbar();renderAll();var k=every?'':stkTick(last);toast(every?'Sent to '+ok+' chat'+(ok>1?'s':'')+(fail?' · '+fail+' failed':'')+' \u00B7 \u2212'+c*ok+' coins':'Sent \u00B7 \u2212'+c+' coins'+(k?' \u00B7 '+k:''));bump()}
-  else toast(err.indexOf('no such person')>=0?'No one has that name yet':err.indexOf('slow down')>=0?'Slow down a little, then try again':err.indexOf('not enough coins')>=0?(window.WL&&WL.pull(),'Not enough coins. Run to earn more'):sendErr(err));
+  else errToast(sendMsg(err,to));
   btn.disabled=false;if(window.WL)setTimeout(WL.pull,400)})}
 $('send').onclick=function(){
  if(!uname){toast('Pick a free name first');$('nm').focus();return}
  var t=$('txt').value.trim();if(!t){toast('Type a note in step 2 first, or tap 🕒 Time');return}
- t=t.slice(0,500);var L=cost(t);if(L<1){toast('Add some letters to your note first');return}var c=L+ST[style][2];if(pts<c){toast('Need '+c+' coins. Run to earn more');return}
+ t=t.slice(0,500);var L=cost(t);if(L<1){toast('Add some letters to your note first');return}var c=L+ST[style][2];if(pts<c){errToast('Need '+c+' coins. Run to earn more');return}
  sendBody({body:(replyTo?'[[r:'+replyTo.id+']]':'')+t,c:c,sty:style,btn:$('send'),done:function(){$('txt').value='';costUi()}})};
 
 /* ---- time drop: send the time to keep the streak ---- */
@@ -357,7 +409,7 @@ $('tmb').onclick=function(){
  if(!uname){toast('Pick a free name first');$('nm').focus();return}
  var tw=($('who').value||'').trim();if(!tw||tw.toLowerCase()==='everyone'){toast('Choose a friend in “To” first. Streaks are one-to-one');return}
  var n=new Date(),h=n.getHours(),mi=n.getMinutes(),c=tPrice(h,mi),z=function(x){return (x<10?'0':'')+x};
- if(pts<c){toast('Need '+c+' coins. Run to earn more');return}
+ if(pts<c){errToast('Need '+c+' coins. Run to earn more');return}
  sendBody({body:'[[k:'+n.getTime()+':'+h+':'+z(mi)+':'+n.getFullYear()+z(n.getMonth()+1)+z(n.getDate())+']]',c:c,sty:'pop',btn:$('tmb'),done:function(){tPriceUi()}})};
 tPriceUi();setInterval(tPriceUi,5000);
 
@@ -442,7 +494,7 @@ dcv.onpointerup=dcv.onpointercancel=function(){dcur=null};
 $('dsz').onclick=function(){dsz=dsz?0:1;this.textContent='Brush: '+(dsz?'thick':'thin')};
 $('dundo').onclick=function(){DS.pop();dUi()};$('dclr').onclick=function(){DS=[];dUi()};$('dx').onclick=function(){$('dsheet').hidden=true};
 $('draw').onclick=function(){if(!uname){toast('Pick a free name first');$('nm').focus();return}DS=[];$('dst').value=style;$('dto').textContent='To: '+(($('who').value||'').trim()||'Everyone')+(replyTo?' · ↩ replying to '+replyTo.name:'')+' · more lines use more ink';$('dsheet').hidden=false;dUi()};
-$('dsend').onclick=function(){if(!DS.length){toast('Draw something first');return}var c=inkCoins(dlen(DS))+ST[style][2];if(pts<c){toast('Need '+c+' coins. Run to earn more');return}
+$('dsend').onclick=function(){if(!DS.length){toast('Draw something first');return}var c=inkCoins(dlen(DS))+ST[style][2];if(pts<c){errToast('Need '+c+' coins. Run to earn more');return}
  sendBody({body:(replyTo?'[[r:'+replyTo.id+']]':'')+'[[d:'+enc(DS)+']]',c:c,sty:style,btn:$('dsend'),done:function(){DS=[];$('dsheet').hidden=true}})};
 
 /* message notifications (while the app is open or recently in the background) */
@@ -624,7 +676,7 @@ function vUi(){var b=$('xmic');b.textContent=REC?'⏹ Recording… tap to stop':
 function stopRec(){if(REC&&REC.state==='recording')REC.stop()}
 $('xdisc').onclick=function(){VOICE=null;vUi()};
 $('xmic').onclick=function(){
- if(VOICE){if(!uname){toast('Pick a free name first');return}var c=vCost();if(pts<c){toast('Need '+c+' coins. Run to earn more');return}
+ if(VOICE){if(!uname){toast('Pick a free name first');return}var c=vCost();if(pts<c){errToast('Need '+c+' coins. Run to earn more');return}
   sendBody({body:(replyTo?'[[r:'+replyTo.id+']]':'')+'[[v:'+VOICE.m+':'+VOICE.d+']]',c:c,sty:style,btn:$('xmic'),done:function(){VOICE=null;vUi()}});return}
  if(REC){stopRec();return}
  var mp=mimeP();if(!mp||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Voice notes are not supported on this browser');return}
@@ -697,7 +749,7 @@ function unlock(k,hist){if(!ST[k])return;var s=cst();if(s.u[k])return;s.u[k]=1;c
 // the first run only records what you already have, so old notes don't pay out
 setTimeout(function(){var s=backfill();if(!s.ready){s.ready=1;csave(s)}cUi()},4000);
 var _ing2=ingest;ingest=function(r,o){var ok=_ing2(r,o);if(ok&&r&&r.style)unlock(r.style,!!(o&&o.hist));return ok};
-var _ing3=ingest;ingest=function(r,o){var ok=_ing3(r,o);try{if(ok&&r){var q=iscAdd(r);if(q&&!(o&&o.hist))toast('⭐ +'+q+' PlayChat score from '+ST[r.style][1])}}catch(e){}return ok};
+var _ing3=ingest;ingest=function(r,o){var ok=_ing3(r,o);try{if(ok&&r){var q=iscAdd(r);if(q&&!(o&&o.hist))toast('⭐ +'+q+' PlayChat score from '+ST[r.style][1]+(evMult(r.style,r.created_at)>1?' ('+evAt(r.created_at).e+' bonus!)':''))}}catch(e){}return ok};
 var _cu3=costUi;costUi=function(){_cu3();try{if(ITEMS[style])$('cost').textContent+=' · +'+ISC(style)+' ⭐ score for them'}catch(e){}};
 function badges(){var t=Object.keys(ST).length;return [[5,'🥉','Starter',10],[10,'🥈','Collector',25],[20,'🥇','Stylist',50],[35,'💎','Trendsetter',100],[50,'👑','Legend',200],[t,'🌟','Complete set',500]]}
 function rar(p){return p>=90?'Legendary':p>=60?'Epic':p>=30?'Rare':'Common'}
@@ -874,5 +926,5 @@ try{Object.defineProperties(window,{
  addWho:{get:function(){return addWho},configurable:true},
  pts:{get:function(){return pts},set:function(v){pts=v},configurable:true}
 })}catch(e){}
-try{window.PCItemScore={total:iscTotal,of:ISC}}catch(e){}
+try{window.PCItemScore={total:iscTotal,of:ISC,bonus:iscBonus};setTimeout(function(){try{evHello()}catch(e){}},2500)}catch(e){}
 })();

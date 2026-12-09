@@ -106,6 +106,22 @@
   function n(v) { return (v | 0).toLocaleString(); }
   function fixDate(t) { try { return new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
 
+  /* weekly progress: baseline = what you saw on your last visit before this week (Monday start); stored on this phone */
+  function weekStart(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+  function progress(total, rank) {
+    var key = 'pc_wk_' + String(uname).toLowerCase(), ws = weekStart(Date.now()), d = null, fresh = false, cur = { s: total, r: rank, at: Date.now() };
+    try { d = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    if (!d || !d.base || !d.last) { d = { wk: ws, base: cur, last: cur }; fresh = true; }
+    else if (d.wk !== ws) {
+      var stale = d.last.at < ws - 7 * 864e5;   // no visit last week: do not claim a gain we cannot see
+      d = { wk: ws, base: stale ? cur : d.last, last: cur }; fresh = stale;
+    }
+    var out = { fresh: fresh, gain: Math.max(0, total - d.base.s), up: (d.base.r && rank) ? d.base.r - rank : 0 };
+    d.last = cur;
+    try { localStorage.setItem(key, JSON.stringify(d)); } catch (e) {}
+    return out;
+  }
+
   function profile() {
     if (!uname) { toast('Pick a free name first'); return; }
     var s = psheet(), b = $('pfBody');
@@ -119,12 +135,20 @@
       Promise.resolve(sb('rpc/pn_food_score', { p_name: uname })).catch(function () { return null; })
     ]).then(function (a) {
       var p = one(a[0]) || {}, board = a[1] || [], log = a[2] || [], pub = one(a[3]) || {};
-      var isc = (typeof a[4] === 'number') ? a[4] : (window.PCItemScore ? PCItemScore.total() : 0);  // server score; local count until food_score.sql is run
+      var isc = (typeof a[4] === 'number') ? a[4] : (window.PCItemScore ? PCItemScore.total() : 0);  // server score (includes event bonus); local count if the function is missing
       var recv = (pub.r_received | 0) + isc, total = (p.r_score | 0) + recv;
+      var pr = progress(total, p.r_gifts_recv ? (p.r_rank | 0) : 0), ph = '';
+      if (pr.fresh) ph = '<div style="margin-top:6px;font-size:12px;opacity:.75">Your weekly progress starts now. Check back next week.</div>';
+      else {
+        ph = pr.gain > 0
+          ? '<div style="margin-top:6px"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#16a34a;color:#fff;font-weight:900">+' + n(pr.gain) + ' ⭐ this week</span></div>'
+          : '<div style="margin-top:6px;font-size:12px;opacity:.75">No new ⭐ this week yet. A food or gift from a friend adds some.</div>';
+        if (pr.up > 0) ph += '<div style="margin-top:6px;font-weight:800;color:#16a34a">🚀 You moved up ' + pr.up + ' place' + (pr.up == 1 ? '' : 's') + ' this week</div>';
+      }
       var h =
         '<div style="text-align:center;margin:4px 0 12px"><div style="font-size:12px;opacity:.7;font-weight:700">PLAYCHAT SCORE</div>' +
         '<div style="font-size:44px;font-weight:900;line-height:1.1;color:#f59e0b">⭐ ' + n(total) + '</div>' +
-        '<div style="font-size:12px;opacity:.75">🏆 ' + n(p.r_score) + ' from gifts · ⭐ ' + n(recv) + ' from coins spent on you</div>' +
+        '<div style="font-size:12px;opacity:.75">🏆 ' + n(p.r_score) + ' from gifts · ⭐ ' + n(recv) + ' from coins spent on you</div>' + ph +
         '<div style="opacity:.8">' + (p.r_gifts_recv ? 'Rank #' + n(p.r_rank) + ' · ' + n(p.r_gifts_recv) + ' gift' + (p.r_gifts_recv == 1 ? '' : 's') + ' received' : 'No gifts received yet') + '</div></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
           box('Wallet', n(p.r_balance) + ' 🪙') +
