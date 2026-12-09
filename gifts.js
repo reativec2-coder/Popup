@@ -115,14 +115,16 @@
       sb('rpc/pn_gift_profile', { p_dev: DEV }),
       sb('rpc/pn_gift_board', {}),
       sb('rpc/pn_gift_log', { p_dev: DEV }),
-      Promise.resolve(sb('rpc/pn_public_profile', { p_name: uname, p_dev: DEV })).catch(function () { return {}; })
+      Promise.resolve(sb('rpc/pn_public_profile', { p_name: uname, p_dev: DEV })).catch(function () { return {}; }),
+      Promise.resolve(sb('rpc/pn_food_score', { p_name: uname })).catch(function () { return null; })
     ]).then(function (a) {
       var p = one(a[0]) || {}, board = a[1] || [], log = a[2] || [], pub = one(a[3]) || {};
-      var total = (p.r_score | 0) + (pub.r_received | 0);
+      var isc = (typeof a[4] === 'number') ? a[4] : (window.PCItemScore ? PCItemScore.total() : 0);  // server score; local count until food_score.sql is run
+      var recv = (pub.r_received | 0) + isc, total = (p.r_score | 0) + recv;
       var h =
         '<div style="text-align:center;margin:4px 0 12px"><div style="font-size:12px;opacity:.7;font-weight:700">PLAYCHAT SCORE</div>' +
         '<div style="font-size:44px;font-weight:900;line-height:1.1;color:#f59e0b">⭐ ' + n(total) + '</div>' +
-        '<div style="font-size:12px;opacity:.75">🏆 ' + n(p.r_score) + ' from gifts · ⭐ ' + n(pub.r_received) + ' from coins spent on you</div>' +
+        '<div style="font-size:12px;opacity:.75">🏆 ' + n(p.r_score) + ' from gifts · ⭐ ' + n(recv) + ' from coins spent on you</div>' +
         '<div style="opacity:.8">' + (p.r_gifts_recv ? 'Rank #' + n(p.r_rank) + ' · ' + n(p.r_gifts_recv) + ' gift' + (p.r_gifts_recv == 1 ? '' : 's') + ' received' : 'No gifts received yet') + '</div></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
           box('Wallet', n(p.r_balance) + ' 🪙') +
@@ -173,17 +175,44 @@
     var key = t.join('|') + '|' + from; if (shown[key] && Date.now() - shown[key] < 4000) return; shown[key] = Date.now();
     var name = t[0] || 'a gift', tier = '', col = '#f59e0b';
     Object.keys(TIERS).forEach(function (k) { if ((t[1] || '').indexOf(TIERS[k].n) === 0) { tier = TIERS[k].n; col = TIERS[k].c; } });
-    var o = document.createElement('div');
-    o.setAttribute('style', 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px');
-    o.innerHTML = '<div style="max-width:320px;width:100%;text-align:center;background:#1b1a33;color:#fff;border:3px solid ' + col + ';border-radius:24px;padding:22px 16px;font:700 15px -apple-system,BlinkMacSystemFont,sans-serif">' +
-      '<div style="font-size:13px;opacity:.8">\uD83C\uDF81 A gift for you</div>' +
-      '<div style="font-size:26px;font-weight:900;margin:8px 0">' + esc(name) + '</div>' +
-      (tier ? '<div style="font-size:12px;font-weight:800;color:' + col + ';text-transform:uppercase;letter-spacing:.5px">' + tier + '</div>' : '') +
-      '<div style="margin:10px 0 14px">from <b>' + esc(String(from || 'a friend')) + '</b></div>' +
-      '<div style="font-size:12px;opacity:.7">See it in your \uD83C\uDFC6 Gift wall \u00b7 tap to close</div></div>';
-    o.onclick = function () { o.remove(); };
+    var o = document.createElement('div'), W = 280, H = 170, revealed = false;
+    o.setAttribute('style', 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px');
+    o.innerHTML = '<div style="max-width:320px;width:100%;text-align:center;background:#1b1a33;color:#fff;border:3px solid ' + col + ';border-radius:24px;padding:18px 14px;font:700 15px -apple-system,BlinkMacSystemFont,sans-serif">' +
+      '<div style="font-size:13px;opacity:.85">\uD83C\uDF81 A gift for you from <b>' + esc(String(from || 'a friend')) + '</b></div>' +
+      '<div id="gsc" style="position:relative;width:' + W + 'px;height:' + H + 'px;margin:12px auto;border-radius:16px;overflow:hidden;border:3px solid ' + col + ';background:#fff8e1;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center">' +
+        '<div style="font-size:30px;font-weight:900;padding:0 8px;word-break:break-word">' + esc(name) + '</div>' +
+        (tier ? '<div style="font-size:13px;font-weight:900;color:' + col + ';text-transform:uppercase;letter-spacing:.6px;margin-top:4px">' + tier + '</div>' : '') +
+        '<canvas id="gcv" width="' + W * 2 + '" height="' + H * 2 + '" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas></div>' +
+      '<div id="ghint" style="font-size:12px;opacity:.75">Scratch the card with your finger to reveal</div>' +
+      '<div style="margin-top:10px;display:flex;gap:8px;justify-content:center"><button id="gskip" type="button" style="border:2px solid #000;background:#fff;border-radius:12px;padding:6px 12px;font-family:inherit;font-weight:800;font-size:13px;line-height:1.2;color:#000">Reveal</button><button id="gx" type="button" style="border:2px solid #000;background:#f59e0b;border-radius:12px;padding:6px 12px;font-family:inherit;font-weight:800;font-size:13px;line-height:1.2;color:#000">Close</button></div></div>';
     document.body.appendChild(o);
-    setTimeout(function () { if (o.parentNode) o.remove(); }, 8000);
+    var cv = o.querySelector('#gcv'), g = cv.getContext('2d'), hint = o.querySelector('#ghint');
+    var gr = g.createLinearGradient(0, 0, W * 2, H * 2); gr.addColorStop(0, '#c9cdd6'); gr.addColorStop(.5, '#eef0f4'); gr.addColorStop(1, '#aeb4c0');
+    g.fillStyle = gr; g.fillRect(0, 0, W * 2, H * 2);
+    g.fillStyle = 'rgba(80,86,100,.55)'; g.font = '900 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('SCRATCH', W, H - 26); g.font = '60px sans-serif'; g.fillText('\uD83C\uDF81', W, H + 40);
+    function reveal() {
+      if (revealed) return; revealed = true;
+      cv.style.transition = 'opacity .5s'; cv.style.opacity = '0'; setTimeout(function () { cv.style.display = 'none'; }, 520);
+      hint.textContent = 'See it any time in your \uD83C\uDFC6 Gift wall';
+      try { var r = o.querySelector('#gsc').getBoundingClientRect(); if (window.confetti) confetti(r.left + r.width / 2, r.top + r.height / 2, 80); } catch (e) {}
+      if (navigator.vibrate) try { navigator.vibrate([40, 30, 40, 30, 120]); } catch (e) {}
+    }
+    function cleared() {
+      try {
+        var d = g.getImageData(0, 0, W * 2, H * 2).data, n = 0, tot = 0;
+        for (var p = 3; p < d.length; p += 64) { tot++; if (d[p] < 40) n++; }
+        return n / tot;
+      } catch (e) { return 1; }
+    }
+    var down = false, last = null, moves = 0;
+    function pos(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W * 2, (e.clientY - r.top) / r.height * H * 2]; }
+    cv.onpointerdown = function (e) { down = true; last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} scratch(last, last); };
+    cv.onpointermove = function (e) { if (!down) return; var p = pos(e); scratch(last, p); last = p; if (++moves % 8 === 0 && cleared() > 0.5) reveal(); };
+    cv.onpointerup = cv.onpointercancel = function () { down = false; if (cleared() > 0.5) reveal(); };
+    function scratch(a, b) { g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 56; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.globalCompositeOperation = 'source-over'; }
+    o.querySelector('#gskip').onclick = reveal;
+    o.querySelector('#gx').onclick = function () { o.remove(); };
   }
   window.PCGifts = { open: open, profile: profile, received: received };
 
