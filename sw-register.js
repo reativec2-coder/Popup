@@ -70,7 +70,7 @@
 // Auto-detect newly uploaded files (no version number to bump)
 (function(){
   if(location.protocol.indexOf('http')!==0)return;
-  var FILES=['index.html','style.css','extra.css','app.js','sw-register.js','game.html','ink.html','feelcraft.html','freefall.html','rustflow.html'];
+  var FILES=['index.html','style.css','extra.css','app.js','wallet.js','gifts.js','streak.js','profile.js','shop.js','extras.js','friends.js','combos.js','cosmetics.js','duels.js','fixes.js','sw-register.js','game.html','ink.html','feelcraft.html','freefall.html','rustflow.html'];
   var base=null,busy=false,last=0;
   function hash(t){var h=0;for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0}return h+':'+t.length}
   // A unique ?_= makes the host/CDN serve the newest file, not a copy it cached for a few minutes
